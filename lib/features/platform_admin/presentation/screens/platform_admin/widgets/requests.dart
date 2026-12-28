@@ -5,7 +5,6 @@ import 'package:time_trak/features/company/data/models/company.dart';
 import 'request_card.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class Requests extends StatelessWidget {
   final List<CompanyOverview> pending;
   final Future<void> Function() onRefresh;

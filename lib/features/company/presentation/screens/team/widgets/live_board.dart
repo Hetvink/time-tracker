@@ -4,7 +4,6 @@ import '../../../../../../core/widgets/ui_kit.dart';
 import '../../../../data/models/team_member.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class LiveBoard extends StatelessWidget {
   final List<TeamMember> working;
   final List<TeamMember> onBreak;
@@ -46,7 +45,7 @@ class LiveBoard extends StatelessWidget {
               spacing: 12,
               children: [
                 for (final m in all)
-                  TiltCard(
+                  PressCard(
                     onTap: () => onOpen(m),
                     child: Container(
                       padding: const EdgeInsets.all(14),
@@ -78,8 +77,8 @@ class LiveBoard extends StatelessWidget {
                               children: [
                                 Text(
                                   m.displayName,
-                                  style: context.text.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
+                                  style: context.text.bodyMedium?.weight(
+                                    FontWeight.w600,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -93,15 +92,16 @@ class LiveBoard extends StatelessWidget {
                                             m.sessionStartedAt!,
                                           ),
                                         ),
-                                  style: context.text.bodySmall?.copyWith(
-                                    color: m.isOnBreak
-                                        ? AppColors.warning
-                                        : AppColors.success,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: context.text.bodySmall
+                                      ?.weight(FontWeight.w600)
+                                      .copyWith(
+                                        color: m.isOnBreak
+                                            ? AppColors.warning
+                                            : AppColors.success,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                 ),
                                 Text(
                                   'Today ${formatHm(m.today)}',

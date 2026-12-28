@@ -20,7 +20,7 @@ class Stat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: c),
+        AppIcon(icon, size: 15, color: c),
         const SizedBox(width: 4),
         Text(value, style: context.text.labelLarge?.copyWith(color: color)),
         const SizedBox(width: 3),

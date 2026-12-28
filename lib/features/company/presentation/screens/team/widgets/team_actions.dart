@@ -14,7 +14,6 @@ import '../../../providers/team_controller.dart';
 import '../../../widgets/invite_member_dialog.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class TeamActions {
   final BuildContext context;
   TeamActions(this.context);
@@ -156,14 +155,14 @@ class TeamActions {
     final actions = actionsFor(m);
     return PopupMenuButton<int>(
       tooltip: AppStrings.actions,
-      icon: const Icon(Icons.more_horiz_rounded),
+      icon: const AppIcon(Icons.more_horiz_rounded),
       onSelected: (i) => i < 0 ? openMember(m) : actions[i].$3(),
       itemBuilder: (_) => [
         const PopupMenuItem(
           value: -1,
           child: Row(
             children: [
-              Icon(Icons.insights_rounded, size: 18),
+              AppIcon(Icons.insights_rounded, size: 18),
               SizedBox(width: 12),
               Text(AppStrings.viewActivity),
             ],
@@ -175,7 +174,7 @@ class TeamActions {
             value: i,
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   icon,
                   size: 18,
                   color: destructive ? AppColors.danger : null,

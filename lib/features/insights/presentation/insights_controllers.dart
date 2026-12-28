@@ -83,8 +83,34 @@ class RangeInsightsController extends InsightsController<int> {
   });
 
   @override
-  Future<Insights> fetch(int days, {required bool force}) =>
-      repository.recent(userId, days, force: force);
+  Future<Insights> fetch(int days, {required bool force}) async {
+    final to = DateUtils.dateOnly(DateTime.now());
+    final from = DateTime(to.year, to.month, to.day - days + 1);
+    final before = DateTime(to.year, to.month, to.day - 2 * days + 1);
+    final results = await Future.wait([
+      repository.recent(userId, days, force: force),
+      // Only totals are compared, so the app log is not fetched. The report
+      // still works without it.
+      repository
+          .load(
+            userId: userId,
+            from: before,
+            to: from,
+            activities: false,
+            force: force,
+          )
+          .then<Insights?>((v) => v)
+          .catchError((Object _) => null),
+    ]);
+    // Keep the pair together: a newer request may already have replaced it.
+    if (days == period) _previous = results[1];
+    return results[0]!;
+  }
+
+  Insights? _previous;
+
+  /// The equally long period just before this one.
+  Insights? get previous => _previous;
 }
 
 /// A single calendar day.

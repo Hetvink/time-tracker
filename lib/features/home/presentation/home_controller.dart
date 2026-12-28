@@ -26,9 +26,12 @@ class HomeController extends ChangeNotifier {
   }) {
     refresh(force: false);
     _timer = Timer.periodic(const Duration(minutes: 2), (_) => refresh());
+    // Timers stand still in the background; catch up when the app is reopened.
+    _lifecycle = AppLifecycleListener(onShow: refresh);
   }
 
   Timer? _timer;
+  late final AppLifecycleListener _lifecycle;
   bool _disposed = false;
 
   Insights? _insights;
@@ -99,6 +102,7 @@ class HomeController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 }

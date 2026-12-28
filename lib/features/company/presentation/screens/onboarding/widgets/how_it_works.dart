@@ -5,7 +5,6 @@ import '../../../../../../core/constants/app_env.dart';
 import '../../../../../../core/widgets/ui_kit.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class HowItWorks extends StatelessWidget {
   const HowItWorks({super.key});
 
@@ -26,7 +25,7 @@ class HowItWorks extends StatelessWidget {
       (
         Icons.desktop_windows_rounded,
         'Install the tracker',
-        'Sign in to the desktop app — tracking starts automatically.',
+        'Sign in to the desktop app and tracking starts by itself.',
       ),
       (
         Icons.insights_rounded,
@@ -35,7 +34,7 @@ class HowItWorks extends StatelessWidget {
       ),
     ];
     final colors = context.colors;
-    return GlassCard(
+    return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -48,22 +47,13 @@ class HowItWorks extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      IconBadge(icon: icon, color: AppColors.chartAt(i)),
+                      IconBadge(icon: icon, color: AppColors.primary),
                       if (i < steps.length - 1)
                         Expanded(
                           child: Container(
                             width: 2,
                             margin: const EdgeInsets.symmetric(vertical: 4),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  AppColors.chartAt(i),
-                                  AppColors.chartAt(i + 1),
-                                ],
-                              ),
-                            ),
+                            color: colors.border,
                           ),
                         ),
                     ],
@@ -94,7 +84,7 @@ class HowItWorks extends StatelessWidget {
               ),
             ),
           if (download != null)
-            GradientButton(
+            PrimaryButton(
               label: AppStrings.downloadTheDesktopApp,
               icon: Icons.download_rounded,
               expand: true,

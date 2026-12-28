@@ -20,10 +20,11 @@ import 'profile_card.dart';
 import 'appearance_card.dart';
 import 'password_card.dart';
 import 'company_tile.dart';
+import 'workdays_row.dart';
+import 'focus_lengths.dart';
 
 import '../settings_page.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
-
 
 class SettingsPageState extends State<SettingsPage> {
   final _keys = <String, GlobalKey>{};
@@ -220,18 +221,32 @@ class SettingsPageState extends State<SettingsPage> {
         'goals',
         Icons.flag_rounded,
         'Goals',
-        SliderRow(
-          title: AppStrings.dailyWorkGoal,
-          value: s.dailyGoalMinutes.toDouble(),
-          min: 60,
-          max: 960,
-          divisions: (960 - 60) ~/ 15,
-          label: formatHm(Duration(minutes: s.dailyGoalMinutes)),
-          help:
-              'Used for progress rings, goal lines and "days at goal" across the app.',
-          onChanged: _updateDailyGoal,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SliderRow(
+              title: AppStrings.dailyWorkGoal,
+              value: s.dailyGoalMinutes.toDouble(),
+              min: 60,
+              max: 960,
+              divisions: (960 - 60) ~/ 15,
+              label: formatHm(Duration(minutes: s.dailyGoalMinutes)),
+              help:
+                  'Used for goal lines, forecasts and "days at goal" across the app.',
+              onChanged: _updateDailyGoal,
+            ),
+            const Divider(height: 24),
+            const WorkdaysRow(),
+          ],
         ),
         subtitle: AppStrings.yourDailyTarget,
+      ),
+      const Section(
+        'focus',
+        Icons.timer_rounded,
+        'Focus timer',
+        FocusLengths(),
+        subtitle: 'Length of a round and the rest after it',
       ),
       if (tracker) ...[
         Section(
@@ -373,7 +388,7 @@ class SettingsPageState extends State<SettingsPage> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.danger,
                 ),
-                icon: const Icon(Icons.logout_rounded, size: 18),
+                icon: const AppIcon(Icons.logout_rounded, size: 18),
                 label: const Text(AppStrings.signOut),
               ),
             ),
@@ -385,14 +400,14 @@ class SettingsPageState extends State<SettingsPage> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 leading: const IconBadge(
                   icon: Icons.public_rounded,
-                  color: AppColors.cyan,
+                  color: AppColors.primary,
                   size: 38,
                 ),
                 title: const Text(AppStrings.openWebDashboard),
                 subtitle: const Text(
                   'Reports, timesheets and team in your browser',
                 ),
-                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                trailing: const AppIcon(Icons.open_in_new_rounded, size: 18),
                 onTap: () => launchUrl(
                   Uri.parse(AppEnv.webAppUrl),
                   mode: LaunchMode.externalApplication,
@@ -441,14 +456,16 @@ class SettingsPageState extends State<SettingsPage> {
             children: [
               DangerRow(
                 title: AppStrings.clearAllData,
-                subtitle: AppStrings.permanentlyDeleteAttendanceSessionsActivityDataBreaksAndLogsOnThisComputer,
+                subtitle: AppStrings
+                    .permanentlyDeleteAttendanceSessionsActivityDataBreaksAndLogsOnThisComputer,
                 icon: Icons.delete_forever_rounded,
                 onTap: _clearData,
               ),
               const Divider(height: 1),
               DangerRow(
                 title: AppStrings.resetAppClearAllStorage2,
-                subtitle: AppStrings.clearLoginSettingsDatabaseAndPreferencesTheAppQuitsAfterwards,
+                subtitle: AppStrings
+                    .clearLoginSettingsDatabaseAndPreferencesTheAppQuitsAfterwards,
                 icon: Icons.restart_alt_rounded,
                 onTap: _resetApp,
               ),
@@ -482,7 +499,6 @@ class SettingsPageState extends State<SettingsPage> {
       padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, gutter + 40),
       children: [
         const PageHeader(
-          eyebrow: 'Preferences',
           title: AppStrings.settings,
           subtitle: AppStrings.personaliseTimeTrakAndManageYourAccount,
         ),
@@ -534,7 +550,7 @@ class SettingsPageState extends State<SettingsPage> {
                               alpha: 0.12,
                             ),
                             selectedColor: AppColors.primary,
-                            leading: Icon(s.icon, size: 18),
+                            leading: AppIcon(s.icon, size: 18),
                             title: Text(s.title),
                             onTap: () => _jump(s.id),
                           ),

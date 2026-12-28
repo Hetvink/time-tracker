@@ -8,7 +8,6 @@ import '../widgets/monthly_timesheet_summary.dart';
 import '../widgets/daily_timesheet_table.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class MonthlyTimeSheetPage extends StatelessWidget {
   const MonthlyTimeSheetPage({super.key});
 

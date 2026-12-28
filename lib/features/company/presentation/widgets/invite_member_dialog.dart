@@ -9,7 +9,6 @@ import '../../data/models/company_invitation.dart';
 import '../../data/repository/company_repository.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 /// Invite one or more people by e-mail. Returns true if anything was sent.
 Future<bool> showInviteMemberDialog(
   BuildContext context, {
@@ -144,7 +143,7 @@ class _InviteMemberDialog extends StatelessWidget {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.send_rounded, size: 18),
+                    : const AppIcon(Icons.send_rounded, size: 18),
                 label: const Text(AppStrings.sendInvites),
               ),
             ]
@@ -185,12 +184,12 @@ class _InviteMemberDialog extends StatelessWidget {
             ButtonSegment(
               value: UserRole.member,
               label: Text(AppStrings.member),
-              icon: Icon(Icons.person_outline_rounded),
+              icon: AppIcon(Icons.person_outline_rounded),
             ),
             ButtonSegment(
               value: UserRole.admin,
               label: Text(AppStrings.admin),
-              icon: Icon(Icons.admin_panel_settings_outlined),
+              icon: AppIcon(Icons.admin_panel_settings_outlined),
             ),
           ],
           selected: {c.role},
@@ -244,7 +243,7 @@ class _InviteMemberDialog extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, color: color, size: 18),
+                  AppIcon(icon, color: color, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -271,7 +270,7 @@ class _InviteMemberDialog extends StatelessWidget {
                         showSnack(context, 'Invite link copied');
                       }
                     },
-                    icon: const Icon(Icons.copy_rounded, size: 16),
+                    icon: const AppIcon(Icons.copy_rounded, size: 16),
                     label: const Text(AppStrings.copyInviteLink),
                   ),
                 ),

@@ -11,7 +11,6 @@ import 'team_actions.dart';
 import 'reports_tab.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class TeamView extends StatelessWidget {
   final bool platformView;
   final List<Widget> extraActions;
@@ -37,7 +36,6 @@ class TeamView extends StatelessWidget {
         Padding(
           padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, 8),
           child: PageHeader(
-            eyebrow: platformView ? 'Company' : 'Team admin',
             title: company.name,
             subtitle:
                 '${team.members.length} members · ${team.workingCount} working now · ${company.status.label}${updatedAt == null ? '' : ' · updated ${formatTime(updatedAt)}'}',
@@ -46,10 +44,10 @@ class TeamView extends StatelessWidget {
               IconButton(
                 tooltip: AppStrings.refresh,
                 onPressed: team.isLoading ? null : team.load,
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(Icons.refresh_rounded),
               ),
               if (canInvite)
-                GradientButton(
+                PrimaryButton(
                   label: AppStrings.invite,
                   icon: Icons.person_add_alt_1_rounded,
                   onPressed: actions.invite,
@@ -128,15 +126,13 @@ class TeamView extends StatelessWidget {
     if (!platformView) {
       return Scaffold(backgroundColor: Colors.transparent, body: body);
     }
-    return AuroraBackground(
-      animate: false,
-      intensity: 0.55,
+    return PageBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
 
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          flexibleSpace: const GlassBar(child: SizedBox.expand()),
+          flexibleSpace: const ToolbarSurface(child: SizedBox.expand()),
           leading: const BackButton(),
           title: const Text(AppStrings.company),
           bottom: PreferredSize(

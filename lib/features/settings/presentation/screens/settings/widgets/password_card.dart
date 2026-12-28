@@ -4,7 +4,6 @@ import 'package:time_trak/core/widgets/ui_kit.dart';
 import 'package:time_trak/features/auth/presentation/providers/auth_provider.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class PasswordCard extends StatefulWidget {
   const PasswordCard({super.key});
 
@@ -58,9 +57,9 @@ class PasswordCardState extends State<PasswordCard> {
             obscureText: obscure,
             decoration: InputDecoration(
               labelText: 'New password',
-              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              prefixIcon: const AppIcon(Icons.lock_outline_rounded),
               suffixIcon: IconButton(
-                icon: Icon(
+                icon: AppIcon(
                   obscure
                       ? Icons.visibility_rounded
                       : Icons.visibility_off_rounded,
@@ -77,7 +76,7 @@ class PasswordCardState extends State<PasswordCard> {
             obscureText: obscure,
             decoration: const InputDecoration(
               labelText: 'Confirm new password',
-              prefixIcon: Icon(Icons.lock_reset_rounded),
+              prefixIcon: AppIcon(Icons.lock_reset_rounded),
             ),
             validator: (v) => v != _pw.text ? 'Passwords do not match' : null,
             onFieldSubmitted: (_) => _save(),
@@ -85,7 +84,7 @@ class PasswordCardState extends State<PasswordCard> {
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerRight,
-            child: GradientButton(
+            child: PrimaryButton(
               label: AppStrings.updatePassword,
               icon: Icons.key_rounded,
               loading: busy,

@@ -23,6 +23,8 @@ import 'package:time_trak/features/tracking/data/models/attendance_state.dart';
 import 'package:time_trak/features/tracking/presentation/providers/activity_tracking_provider.dart';
 import 'package:time_trak/features/tracking/presentation/providers/attendance_provider.dart';
 import 'package:time_trak/features/platform_admin/presentation/platform_admin_controller.dart';
+import 'package:time_trak/features/focus/focus_timer.dart';
+import 'package:time_trak/features/workspace/workspace_prefs.dart';
 import 'package:time_trak/routes/app_shell.dart';
 import 'package:time_trak/routes/navigation_provider.dart';
 
@@ -460,6 +462,11 @@ Widget fakeApp({
       ),
       ChangeNotifierProvider(
         create: (_) => AuthProvider(FakeAuthService(user)),
+      ),
+      ChangeNotifierProvider(create: (_) => FocusTimer()),
+      ChangeNotifierProxyProvider<AuthProvider, WorkspacePrefs>(
+        create: (_) => WorkspacePrefs(),
+        update: (_, auth, w) => w!..onUserChanged(auth.userId),
       ),
       ChangeNotifierProxyProvider<AuthProvider, CompanyProvider>(
         create: (_) => CompanyProvider(companyRepo),

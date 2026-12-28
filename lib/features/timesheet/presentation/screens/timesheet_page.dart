@@ -12,7 +12,6 @@ import '../../../tracking/data/models/attendance_state.dart';
 import '../widgets/live_timesheet_summary.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class TimeSheetPage extends StatelessWidget {
   const TimeSheetPage({super.key});
 

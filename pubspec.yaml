@@ -78,6 +78,7 @@ dependencies:
   # Premium animations and UI effects
   flutter_animate: ^4.5.0
   google_fonts: ^8.2.1
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -104,8 +105,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/icon/app_icon.png"
-    background_color: "#0A0C16"
-    theme_color: "#6366F1"
+    background_color: "#EEF0EB"
+    theme_color: "#161A18"
   windows:
     generate: true
     image_path: "assets/icon/app_icon.png"

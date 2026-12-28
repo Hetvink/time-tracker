@@ -24,7 +24,7 @@ class BarDatum {
   });
 }
 
-/// Vertical gradient bars (hours per day, per hour, per weekday…).
+/// Vertical bars (hours per day, per hour, per weekday…).
 class HoursBarChart extends StatelessWidget {
   final List<BarDatum> data;
   final double height;
@@ -55,6 +55,7 @@ class HoursBarChart extends StatelessWidget {
     if (data.isEmpty) return SizedBox(height: height);
     final maxV = data.map((d) => d.value).fold<double>(goal ?? 0, math.max);
     final top = maxV <= 0 ? 1.0 : maxV * 1.18;
+    final hasHighlight = data.any((d) => d.highlight);
 
     return SizedBox(
       height: height,
@@ -71,11 +72,8 @@ class HoursBarChart extends StatelessWidget {
               gridData: FlGridData(
                 drawVerticalLine: false,
                 horizontalInterval: top / 4,
-                getDrawingHorizontalLine: (_) => FlLine(
-                  color: colors.border,
-                  strokeWidth: 1,
-                  dashArray: [4, 4],
-                ),
+                getDrawingHorizontalLine: (_) =>
+                    FlLine(color: colors.border, strokeWidth: 1),
               ),
               borderData: FlBorderData(show: false),
               titlesData: FlTitlesData(
@@ -131,17 +129,9 @@ class HoursBarChart extends StatelessWidget {
                       horizontalLines: [
                         HorizontalLine(
                           y: goal!,
-                          color: AppColors.success.withValues(alpha: 0.8),
+                          color: colors.text,
                           strokeWidth: 1.4,
                           dashArray: [6, 4],
-                          label: HorizontalLineLabel(
-                            show: true,
-                            alignment: Alignment.topRight,
-                            style: context.text.labelSmall?.copyWith(
-                              color: AppColors.success,
-                            ),
-                            labelResolver: (_) => 'Goal',
-                          ),
                         ),
                       ],
                     ),
@@ -155,8 +145,8 @@ class HoursBarChart extends StatelessWidget {
                       },
                 touchTooltipData: BarTouchTooltipData(
                   getTooltipColor: (_) => context.isDark
-                      ? const Color(0xFF2A2F4D)
-                      : const Color(0xFF1E2238),
+                      ? const Color(0xFF39413D)
+                      : const Color(0xFF161A18),
                   tooltipBorderRadius: BorderRadius.circular(AppRadius.sm),
                   tooltipPadding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -192,20 +182,11 @@ class HoursBarChart extends StatelessWidget {
                         toY: data[i].value,
                         width: barWidth,
                         borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(math.min(6, barWidth / 2)),
+                          top: Radius.circular(math.min(2, barWidth / 2)),
                         ),
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: data[i].highlight
-                              ? [AppColors.violet, AppColors.cyan]
-                              : [color.withValues(alpha: 0.55), color],
-                        ),
-                        backDrawRodData: BackgroundBarChartRodData(
-                          show: true,
-                          toY: top,
-                          color: colors.surfaceAlt.withValues(alpha: 0.6),
-                        ),
+                        color: data[i].highlight || !hasHighlight
+                            ? color
+                            : color.withValues(alpha: 0.5),
                       ),
                     ],
                   ),
@@ -283,7 +264,7 @@ class _DonutChartState extends State<DonutChart> {
         children: [
           PieChart(
             PieChartData(
-              sectionsSpace: 2.5,
+              sectionsSpace: 2,
               centerSpaceRadius: widget.size / 2 - ring - 8,
               startDegreeOffset: -90,
               pieTouchData: PieTouchData(
@@ -312,7 +293,7 @@ class _DonutChartState extends State<DonutChart> {
                           color: widget.slices[i].color,
                           radius: i == touchedIndex ? ring + 7 : ring,
                           showTitle: false,
-                          cornerRadius: 4,
+                          cornerRadius: 0,
                         ),
                     ],
             ),
@@ -450,30 +431,26 @@ class CalendarHeatmap extends StatelessWidget {
     final selected = selectedDay == day;
     final bg = worked == Duration.zero
         ? colors.surfaceAlt
-        : Color.lerp(
-            AppColors.primary.withValues(alpha: 0.18),
-            ratio >= 1 ? AppColors.success : AppColors.violet,
-            (ratio.clamp(0.0, 1.0) * 0.85).toDouble(),
-          )!;
+        : heatColor(colors, ratio);
 
     return Tooltip(
       message:
           '${DateFormat('EEE d MMM').format(date)}\n${worked == Duration.zero ? 'No time tracked' : formatHm(worked)}',
       child: InkWell(
         onTap: onTap == null || isFuture ? null : () => onTap!(date),
-        borderRadius: BorderRadius.circular(size * 0.22),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           width: size,
           height: size,
           decoration: BoxDecoration(
             color: isFuture ? Colors.transparent : bg,
-            borderRadius: BorderRadius.circular(size * 0.22),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(
               color: selected
-                  ? AppColors.cyan
+                  ? colors.text
                   : isToday
-                  ? AppColors.primary
+                  ? AppColors.now
                   : isFuture
                   ? colors.border
                   : Colors.transparent,
@@ -487,20 +464,22 @@ class CalendarHeatmap extends StatelessWidget {
                   children: [
                     Text(
                       '$day',
-                      style: context.text.labelMedium?.copyWith(
-                        color: worked > Duration.zero && ratio > 0.5
-                            ? Colors.white
-                            : isFuture
-                            ? colors.textSubtle
-                            : colors.text,
-                      ),
+                      style: context.text.labelMedium
+                          ?.weight(FontWeight.w600)
+                          .copyWith(
+                            color: worked > Duration.zero && ratio > 0.5
+                                ? Colors.white
+                                : isFuture
+                                ? colors.textSubtle
+                                : colors.text,
+                          ),
                     ),
                     if (worked > Duration.zero && size >= 46)
                       Text(
                         formatHoursShort(worked),
                         style: TextStyle(
                           fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
+
                           color: ratio > 0.5
                               ? Colors.white.withValues(alpha: 0.85)
                               : colors.textMuted,
@@ -514,6 +493,15 @@ class CalendarHeatmap extends StatelessWidget {
     );
   }
 }
+
+/// Shade for a day that reached [ratio] of the goal.
+Color heatColor(AppColors colors, double ratio) => ratio <= 0
+    ? colors.surfaceAlt
+    : Color.lerp(
+        colors.surface,
+        AppColors.primary,
+        0.2 + 0.8 * ratio.clamp(0.0, 1.0),
+      )!;
 
 /// Legend swatch row: "Less ▢▢▢▢ More".
 class HeatLegend extends StatelessWidget {
@@ -536,11 +524,8 @@ class HeatLegend extends StatelessWidget {
       children: [
         Text('Less', style: context.text.bodySmall),
         const SizedBox(width: 6),
-        sw(colors.surfaceAlt),
-        sw(AppColors.primary.withValues(alpha: 0.35)),
-        sw(Color.lerp(AppColors.primary, AppColors.violet, 0.5)!),
-        sw(AppColors.violet),
-        sw(AppColors.success),
+        for (final r in const [0.0, 0.25, 0.5, 0.75, 1.0])
+          sw(heatColor(colors, r)),
         const SizedBox(width: 6),
         Text('Goal', style: context.text.bodySmall),
       ],
@@ -641,7 +626,7 @@ class DayTimelineBar extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: colors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
@@ -656,17 +641,7 @@ class DayTimelineBar extends StatelessWidget {
                       message:
                           '${s.label ?? _kindLabel(s.kind)}\n${formatTime(s.start)} – ${formatTime(s.end)} · ${formatHm(s.duration)}',
                       child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(5),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              _color(s),
-                              _color(s).withValues(alpha: 0.7),
-                            ],
-                          ),
-                        ),
+                        decoration: BoxDecoration(color: _color(s)),
                       ),
                     ),
                   ),
@@ -699,7 +674,7 @@ class DayTimelineBar extends StatelessWidget {
                     child: Container(
                       width: 2,
                       decoration: BoxDecoration(
-                        color: AppColors.danger,
+                        color: AppColors.now,
                         borderRadius: BorderRadius.circular(1),
                       ),
                     ),

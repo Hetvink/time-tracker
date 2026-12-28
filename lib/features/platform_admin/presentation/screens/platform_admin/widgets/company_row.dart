@@ -8,7 +8,6 @@ import 'stat.dart';
 import '../platform_admin_page.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class CompanyRow extends StatelessWidget {
   final CompanyOverview overview;
   final VoidCallback onOpen;
@@ -37,7 +36,7 @@ class CompanyRow extends StatelessWidget {
     ].whereType<String>().join(' · ');
 
     final menu = PopupMenuButton<String>(
-      icon: const Icon(Icons.more_horiz_rounded),
+      icon: const AppIcon(Icons.more_horiz_rounded),
       onSelected: (v) {
         switch (v) {
           case 'open':
@@ -53,9 +52,15 @@ class CompanyRow extends StatelessWidget {
       itemBuilder: (_) => [
         const PopupMenuItem(value: 'open', child: Text(AppStrings.open)),
         if (c.status == CompanyStatus.approved)
-          const PopupMenuItem(value: 'suspend', child: Text(AppStrings.suspend)),
+          const PopupMenuItem(
+            value: 'suspend',
+            child: Text(AppStrings.suspend),
+          ),
         if (c.status == CompanyStatus.suspended)
-          const PopupMenuItem(value: 'reactivate', child: Text(AppStrings.reactivate)),
+          const PopupMenuItem(
+            value: 'reactivate',
+            child: Text(AppStrings.reactivate),
+          ),
         const PopupMenuItem(
           value: 'delete',
           child: Text('Delete', style: TextStyle(color: AppColors.danger)),
@@ -120,8 +125,14 @@ class CompanyRow extends StatelessWidget {
 
     final pendingActions = c.status == CompanyStatus.pending
         ? [
-            TextButton(onPressed: onReject, child: const Text(AppStrings.reject)),
-            FilledButton(onPressed: onApprove, child: const Text(AppStrings.approve)),
+            TextButton(
+              onPressed: onReject,
+              child: const Text(AppStrings.reject),
+            ),
+            FilledButton(
+              onPressed: onApprove,
+              child: const Text(AppStrings.approve),
+            ),
           ]
         : const <Widget>[];
 

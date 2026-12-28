@@ -62,6 +62,10 @@ class SessionInfo {
   final List<TimeSpan> sleep;
   final List<TimeSpan> workIntervals;
 
+  /// Still open, but the tracker has not reported for a while: [end] is when
+  /// it was last heard from.
+  final bool isStale;
+
   const SessionInfo({
     required this.id,
     required this.start,
@@ -72,6 +76,7 @@ class SessionInfo {
     required this.breaks,
     required this.sleep,
     required this.workIntervals,
+    this.isStale = false,
   });
 
   Duration get span => end.difference(start);
@@ -89,12 +94,12 @@ class SessionInfo {
     if (start == null) return null;
     final closed = row['is_closed'] == true;
     var end = _parse(row['check_out_time_utc'] ?? row['check_out_time']);
+    var stale = false;
     if (!closed || end == null) {
       // Live session: count up to now, unless the tracker has gone quiet.
       final lastSeen = _parse(row['last_seen_time']);
-      end = lastSeen != null && now.difference(lastSeen).inMinutes > 15
-          ? lastSeen
-          : now;
+      stale = lastSeen != null && now.difference(lastSeen).inMinutes > 15;
+      end = stale ? lastSeen : now;
     }
     if (end.isBefore(start)) end = start;
 
@@ -151,6 +156,7 @@ class SessionInfo {
       breaks: breaks,
       sleep: sleep,
       workIntervals: work,
+      isStale: stale && !closed,
     );
   }
 }
@@ -275,7 +281,7 @@ class Insights {
         (best, s) => best == null || s.start.isAfter(best.start) ? s : best,
       );
 
-  bool get isWorkingNow => liveSession != null;
+  bool get isWorkingNow => liveSession != null && !liveSession!.isStale;
 
   int get dayCount => DateUtils.dateOnly(to).difference(from).inDays;
 
@@ -296,18 +302,36 @@ class Insights {
   }
 
   /// Consecutive days with tracked time, ending today or yesterday.
-  int get streak {
+  int get streak => streakOver(const {1, 2, 3, 4, 5, 6, 7});
+
+  /// Like [streak], but days outside [workdays] may be empty without ending
+  /// it, so a normal weekend does not reset a streak.
+  int streakOver(Set<int> workdays) {
+    bool worked(DateTime d) => (daily[d] ?? Duration.zero) > Duration.zero;
     final today = DateUtils.dateOnly(computedAt);
-    var day = (daily[today] ?? Duration.zero) > Duration.zero
+    var day = worked(today)
         ? today
-        : today.subtract(const Duration(days: 1));
+        : DateTime(today.year, today.month, today.day - 1);
     var n = 0;
-    while ((daily[day] ?? Duration.zero) > Duration.zero) {
-      n++;
+    while (!day.isBefore(from) &&
+        (worked(day) || !workdays.contains(day.weekday))) {
+      if (worked(day)) n++;
       day = DateTime(day.year, day.month, day.day - 1);
     }
     return n;
   }
+
+  /// The same data seen through a narrower range.
+  Insights slice(DateTime from, DateTime to) => Insights(
+    from: DateUtils.dateOnly(from),
+    to: DateUtils.dateOnly(to),
+    sessions: sessions,
+    activities: activities,
+    computedAt: computedAt,
+  );
+
+  Insights sliceDay(DateTime day) =>
+      slice(day, DateTime(day.year, day.month, day.day + 1));
 
   /// Average first check-in / last check-out time of day over active days.
   (TimeOfDay?, TimeOfDay?) get averageStartEnd {

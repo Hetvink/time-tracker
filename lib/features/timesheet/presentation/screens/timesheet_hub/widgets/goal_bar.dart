@@ -9,20 +9,15 @@ class GoalBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ratio = goal.inSeconds == 0 ? 0.0 : worked.inSeconds / goal.inSeconds;
-    final color = ratio >= 1
-        ? AppColors.success
-        : ratio >= 0.5
-        ? AppColors.warning
-        : AppColors.danger;
     return Row(
       children: [
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(1),
             child: LinearProgressIndicator(
               value: ratio.clamp(0, 1).toDouble(),
               minHeight: 6,
-              color: color,
+              color: AppColors.primary,
               backgroundColor: context.colors.surfaceHover,
             ),
           ),

@@ -11,10 +11,9 @@ class SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, left: 4),
       child: Text(
-        text.toUpperCase(),
-        style: context.text.labelSmall?.copyWith(
-          letterSpacing: 1.2,
-          color: context.colors.textSubtle,
+        text,
+        style: context.text.labelLarge?.copyWith(
+          color: context.colors.textMuted,
         ),
       ),
     );

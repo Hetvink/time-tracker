@@ -1,10 +1,10 @@
-import 'dart:math' as math;
+import 'package:provider/provider.dart';
+import 'package:time_trak/features/workspace/workspace_prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:time_trak/core/widgets/ui_kit.dart';
 import 'package:time_trak/features/insights/data/insights.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
-
 
 class KpiRow extends StatelessWidget {
   final Insights? insights;
@@ -57,7 +57,9 @@ class KpiRow extends StatelessWidget {
         ? null
         : (week.inSeconds - lastWeekSameSpan.inSeconds) /
               lastWeekSameSpan.inSeconds;
-    final weekTarget = goal * math.min(5, today.weekday);
+    // Working days so far this week, today included.
+    final workdays = context.watch<WorkspacePrefs>().workdays;
+    final weekTarget = goal * workdays.where((d) => d <= today.weekday).length;
 
     return AdaptiveGrid(
       phoneMinItemWidth: 150,
@@ -78,7 +80,7 @@ class KpiRow extends StatelessWidget {
           label: DateFormat('MMMM').format(now),
           duration: month,
           icon: Icons.calendar_month_rounded,
-          color: AppColors.cyan,
+          color: AppColors.primary,
           caption: '$monthDays working days',
           loading: loading,
         ),
@@ -86,7 +88,7 @@ class KpiRow extends StatelessWidget {
           label: AppStrings.dailyAverage,
           duration: monthDays == 0 ? Duration.zero : month ~/ monthDays,
           icon: Icons.speed_rounded,
-          color: AppColors.violet,
+          color: AppColors.primary,
           caption: 'Goal ${formatHm(goal)}',
           loading: loading,
         ),

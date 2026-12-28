@@ -14,7 +14,6 @@ import 'companies.dart';
 import '../platform_admin_page.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class PlatformAdminView extends StatefulWidget {
   const PlatformAdminView({super.key});
 
@@ -54,7 +53,7 @@ class PlatformAdminViewState extends State<PlatformAdminView> {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(
+        icon: const AppIcon(
           Icons.block_rounded,
           color: AppColors.danger,
           size: 32,
@@ -153,7 +152,7 @@ class PlatformAdminViewState extends State<PlatformAdminView> {
                       Navigator.of(context).pop();
                       _setSuspended(c, true);
                     },
-                    icon: const Icon(
+                    icon: const AppIcon(
                       Icons.pause_circle_outline_rounded,
                       size: 18,
                     ),
@@ -165,7 +164,7 @@ class PlatformAdminViewState extends State<PlatformAdminView> {
                       Navigator.of(context).pop();
                       _setSuspended(c, false);
                     },
-                    icon: const Icon(
+                    icon: const AppIcon(
                       Icons.play_circle_outline_rounded,
                       size: 18,
                     ),
@@ -227,18 +226,17 @@ class PlatformAdminViewState extends State<PlatformAdminView> {
           Padding(
             padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, 8),
             child: PageHeader(
-              eyebrow: 'Platform admin',
               title: AppStrings.platformConsole,
               subtitle: AppStrings.everyCompanyAndUserOnTimeTrak,
               actions: [
                 IconButton(
                   tooltip: AppStrings.refresh,
                   onPressed: admin.isLoading ? null : _load,
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const AppIcon(Icons.refresh_rounded),
                 ),
                 OutlinedButton.icon(
                   onPressed: _companies.isEmpty ? null : _export,
-                  icon: const Icon(Icons.download_rounded, size: 18),
+                  icon: const AppIcon(Icons.download_rounded, size: 18),
                   label: const Text(AppStrings.export),
                 ),
               ],

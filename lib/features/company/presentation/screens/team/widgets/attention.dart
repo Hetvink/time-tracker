@@ -5,7 +5,6 @@ import '../../../../data/models/company_invitation.dart';
 import '../../../../data/models/team_member.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class Attention extends StatelessWidget {
   final List<TeamMember> members;
   final List<CompanyInvitation> invitations;
@@ -113,7 +112,7 @@ class AttentionRow extends StatelessWidget {
         style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(subtitle, style: context.text.bodySmall),
-      trailing: Icon(
+      trailing: AppIcon(
         Icons.chevron_right_rounded,
         color: context.colors.textSubtle,
       ),

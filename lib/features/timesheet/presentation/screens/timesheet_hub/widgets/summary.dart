@@ -3,7 +3,6 @@ import 'package:time_trak/core/widgets/ui_kit.dart';
 import 'package:time_trak/features/timesheet/data/models/daily_timesheet.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class Summary extends StatelessWidget {
   final List<DailyTimeSheet> days;
   final Duration goal;
@@ -35,7 +34,7 @@ class Summary extends StatelessWidget {
           label: AppStrings.dailyAverage,
           duration: active == 0 ? Duration.zero : worked ~/ active,
           icon: Icons.speed_rounded,
-          color: AppColors.cyan,
+          color: AppColors.primary,
           caption: 'Goal ${formatHm(goal)}',
         ),
         KpiCard.duration(
@@ -56,7 +55,7 @@ class Summary extends StatelessWidget {
             label: AppStrings.workedWhileAsleep,
             duration: sleep,
             icon: Icons.bedtime_rounded,
-            color: AppColors.pink,
+            color: AppColors.primary,
           ),
       ],
     );

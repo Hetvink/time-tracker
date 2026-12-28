@@ -5,7 +5,6 @@ import '../../../company/data/models/team_member.dart';
 import '../../../insights/presentation/insight_views.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 /// Admin view of one member: profile header + full analytics.
 class MemberProfilePage extends StatelessWidget {
   final TeamMember member;
@@ -33,22 +32,20 @@ class MemberProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AuroraBackground(
-      animate: false,
-      intensity: 0.55,
+    return PageBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
 
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          flexibleSpace: const GlassBar(child: SizedBox.expand()),
+          flexibleSpace: const ToolbarSurface(child: SizedBox.expand()),
           leading: const BackButton(),
           title: Text(member.displayName),
           actions: [
             if (actions.isNotEmpty)
               PopupMenuButton<int>(
                 tooltip: AppStrings.manageMember,
-                icon: const Icon(Icons.more_vert_rounded),
+                icon: const AppIcon(Icons.more_vert_rounded),
                 onSelected: (i) => actions[i].$3(),
                 itemBuilder: (_) => [
                   for (final (i, (icon, label, _, destructive))
@@ -57,7 +54,7 @@ class MemberProfilePage extends StatelessWidget {
                       value: i,
                       child: Row(
                         children: [
-                          Icon(
+                          AppIcon(
                             icon,
                             size: 18,
                             color: destructive ? AppColors.danger : null,
@@ -104,24 +101,11 @@ class _ProfileHeader extends StatelessWidget {
 
     final identity = Row(
       children: [
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: AppColors.auroraGradient,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.4),
-                blurRadius: 20,
-              ),
-            ],
-          ),
-          child: UserAvatar(
-            name: m.displayName,
-            imageUrl: m.avatarUrl,
-            radius: phone ? 30 : 38,
-            statusColor: color,
-          ),
+        UserAvatar(
+          name: m.displayName,
+          imageUrl: m.avatarUrl,
+          radius: phone ? 28 : 36,
+          statusColor: color,
         ),
         const SizedBox(width: 18),
         Expanded(
@@ -176,21 +160,9 @@ class _ProfileHeader extends StatelessWidget {
       spacing: 12,
       runSpacing: 12,
       children: [
-        _MiniStat(
-          label: AppStrings.today,
-          value: formatHm(m.today),
-          color: AppColors.primary,
-        ),
-        _MiniStat(
-          label: AppStrings.thisWeek,
-          value: formatHm(m.week),
-          color: AppColors.cyan,
-        ),
-        _MiniStat(
-          label: AppStrings.thisMonth,
-          value: formatHm(m.month),
-          color: AppColors.violet,
-        ),
+        _MiniStat(label: AppStrings.today, value: formatHm(m.today)),
+        _MiniStat(label: AppStrings.thisWeek, value: formatHm(m.week)),
+        _MiniStat(label: AppStrings.thisMonth, value: formatHm(m.month)),
       ],
     );
 
@@ -198,14 +170,6 @@ class _ProfileHeader extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 12),
       child: ContentWidth(
         child: SurfaceCard(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.16),
-              AppColors.cyan.withValues(alpha: 0.05),
-            ],
-          ),
           padding: EdgeInsets.all(phone ? 16 : 24),
           child: LayoutBuilder(
             builder: (context, c) => c.maxWidth < 820
@@ -230,22 +194,15 @@ class _ProfileHeader extends StatelessWidget {
 class _MiniStat extends StatelessWidget {
   final String label;
   final String value;
-  final Color color;
-  const _MiniStat({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
+  const _MiniStat({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 118,
-      padding: const EdgeInsets.all(12),
+      width: 112,
+      padding: const EdgeInsets.only(left: 14),
       decoration: BoxDecoration(
-        color: context.colors.surface.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border(left: BorderSide(color: context.colors.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,10 +211,7 @@ class _MiniStat extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             value,
-            style: context.text.titleLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-            ),
+            style: AppTheme.figures(size: 28, color: context.colors.text),
           ),
         ],
       ),

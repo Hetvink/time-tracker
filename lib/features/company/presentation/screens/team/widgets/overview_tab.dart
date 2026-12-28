@@ -9,7 +9,6 @@ import 'leaderboard.dart';
 import 'live_board.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class OverviewTab extends StatelessWidget {
   final List<TeamMember> members;
   final List<CompanyInvitation> invitations;
@@ -53,7 +52,7 @@ class OverviewTab extends StatelessWidget {
         message: 'Invite your team to start tracking time together.',
         action: onInvite == null
             ? null
-            : GradientButton(
+            : PrimaryButton(
                 label: AppStrings.inviteMembers,
                 icon: Icons.person_add_alt_1_rounded,
                 onPressed: onInvite,
@@ -98,7 +97,7 @@ class OverviewTab extends StatelessWidget {
             label: AppStrings.teamToday,
             duration: today,
             icon: Icons.today_rounded,
-            color: AppColors.cyan,
+            color: AppColors.primary,
             caption:
                 'Avg ${formatHm(today ~/ (active.isEmpty ? 1 : active.length))}/person',
           ),
@@ -106,13 +105,13 @@ class OverviewTab extends StatelessWidget {
             label: AppStrings.teamThisWeek,
             duration: week,
             icon: Icons.date_range_rounded,
-            color: AppColors.violet,
+            color: AppColors.primary,
           ),
           KpiCard.duration(
             label: AppStrings.teamThisMonth,
             duration: month,
             icon: Icons.calendar_month_rounded,
-            color: AppColors.pink,
+            color: AppColors.primary,
           ),
         ],
       ),

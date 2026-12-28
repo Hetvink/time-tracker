@@ -9,7 +9,7 @@ class DateBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final weekend = date.weekday >= 6;
-    final color = weekend ? AppColors.violet : AppColors.primary;
+    final color = weekend ? AppColors.idle : AppColors.primary;
     return Container(
       width: 44,
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -21,12 +21,10 @@ class DateBadge extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            DateFormat('MMM').format(date).toUpperCase(),
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              color: color,
-              letterSpacing: 0.8,
+            DateFormat('MMM').format(date),
+            style: context.text.labelSmall?.copyWith(
+              color: context.colors.textMuted,
+              height: 1.1,
             ),
           ),
           Text(

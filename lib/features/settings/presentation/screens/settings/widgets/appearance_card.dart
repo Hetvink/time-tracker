@@ -24,7 +24,7 @@ class AppearanceCard extends StatelessWidget {
           spacing: 12,
           children: [
             for (final (mode, icon, label) in options)
-              TiltCard(
+              PressCard(
                 onTap: () => theme.setMode(mode),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
@@ -45,7 +45,7 @@ class AppearanceCard extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
+                          AppIcon(
                             icon,
                             size: 16,
                             color: theme.mode == mode
@@ -71,14 +71,12 @@ class AppearanceCard extends StatelessWidget {
                 children: [
                   Text(
                     'Motion',
-                    style: context.text.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: context.text.bodyLarge?.weight(FontWeight.w600),
                   ),
                   Text(
                     theme.reducedMotion
-                        ? '3D tilt, spinning and drifting effects are off.'
-                        : 'Hover tilt and background effects are on.',
+                        ? 'Clocks step once a second and pages change without sliding.'
+                        : 'Clocks sweep, numbers roll and pages fade.',
                     style: context.text.bodySmall,
                   ),
                 ],

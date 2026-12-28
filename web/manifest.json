@@ -1,12 +1,12 @@
 {
-    "name": "time_trak",
-    "short_name": "time_trak",
+    "name": "Time Trak",
+    "short_name": "Time Trak",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0A0C16",
-    "theme_color": "#6366F1",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#EEF0EB",
+    "theme_color": "#161A18",
+    "description": "Work hours, breaks and timesheets for you and your team.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

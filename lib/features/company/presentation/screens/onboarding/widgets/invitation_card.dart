@@ -8,7 +8,6 @@ import '../../../../data/models/company_invitation.dart';
 import '../../../providers/company_provider.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class InvitationCard extends StatefulWidget {
   final CompanyInvitation invitation;
   final String? signedInEmail;
@@ -51,17 +50,8 @@ class InvitationCardState extends State<InvitationCard> {
     final wrongAccount = inv.emailMatches == false;
     final isAdmin = inv.role == UserRole.admin;
 
-    return TiltCard(
-      maxTilt: 0.05,
+    return PressCard(
       child: SurfaceCard(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.primary.withValues(alpha: 0.22),
-            AppColors.violet.withValues(alpha: 0.08),
-          ],
-        ),
         padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,7 +110,7 @@ class InvitationCardState extends State<InvitationCard> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    const AppIcon(
                       Icons.warning_amber_rounded,
                       color: AppColors.warning,
                       size: 20,
@@ -147,7 +137,10 @@ class InvitationCardState extends State<InvitationCard> {
                     ? [
                         FilledButton.icon(
                           onPressed: context.read<AuthProvider>().signOut,
-                          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                          icon: const AppIcon(
+                            Icons.swap_horiz_rounded,
+                            size: 18,
+                          ),
                           label: const Text(AppStrings.switchAccount),
                         ),
                       ]
@@ -161,7 +154,7 @@ class InvitationCardState extends State<InvitationCard> {
                                 ),
                           child: const Text(AppStrings.decline),
                         ),
-                        GradientButton(
+                        PrimaryButton(
                           label: AppStrings.joinTeam,
                           icon: Icons.group_add_rounded,
                           loading: _busy,

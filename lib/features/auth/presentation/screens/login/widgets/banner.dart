@@ -25,7 +25,7 @@ class LoginBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 20),
+          AppIcon(icon, color: color, size: 20),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: context.text.bodyMedium)),
         ],

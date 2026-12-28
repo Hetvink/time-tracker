@@ -14,7 +14,6 @@ import 'widgets/rejected_request_card.dart';
 import 'widgets/how_it_works.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 /// Shown to signed-in users who don't belong to a company yet:
 /// accept an invitation, or register a company for approval.
 class OnboardingPage extends StatefulWidget {
@@ -86,8 +85,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final gutter = context.gutter;
 
     return Scaffold(
-      body: AuroraBackground(
-        intensity: 0.7,
+      body: PageBackground(
+        ruled: true,
         child: SafeArea(
           child: RefreshIndicator(
             onRefresh: company.load,
@@ -106,38 +105,39 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           Expanded(
                             child: Text(
                               'Time Trak',
-                              style: context.text.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                              style: context.text.titleLarge,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           IconButton(
                             tooltip: AppStrings.refresh,
                             onPressed: company.isLoading ? null : company.load,
-                            icon: const Icon(Icons.refresh_rounded),
+                            icon: const AppIcon(Icons.refresh_rounded),
                           ),
                           const SizedBox(width: 4),
                           if (context.isPhone)
                             IconButton(
                               tooltip: AppStrings.signOut,
                               onPressed: auth.signOut,
-                              icon: const Icon(Icons.logout_rounded),
+                              icon: const AppIcon(Icons.logout_rounded),
                             )
                           else
                             OutlinedButton.icon(
                               onPressed: auth.signOut,
-                              icon: const Icon(Icons.logout_rounded, size: 18),
+                              icon: const AppIcon(
+                                Icons.logout_rounded,
+                                size: 18,
+                              ),
                               label: const Text(AppStrings.signOut),
                             ),
                         ],
                       ),
                       SizedBox(height: context.isPhone ? 28 : 48),
                       PageHeader(
-                        eyebrow: 'Getting started',
                         title:
-                            'Welcome${name.isEmpty ? '' : ', ${name.split(' ').first}'}!',
-                        subtitle: AppStrings.joinYourTeamOrRegisterYourCompanyToStartTrackingTime,
+                            'Welcome${name.isEmpty ? '' : ', ${name.split(' ').first}'}',
+                        subtitle: AppStrings
+                            .joinYourTeamOrRegisterYourCompanyToStartTrackingTime,
                       ),
                       const SizedBox(height: 28),
                       if (wide)

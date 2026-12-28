@@ -41,73 +41,63 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.shadow,
   });
 
-  // Brand + semantic colours are the same in both modes.
-  static const primary = Color(0xFF6366F1);
-  static const violet = Color(0xFF8B5CF6);
-  static const cyan = Color(0xFF22D3EE);
-  static const success = Color(0xFF22C55E);
-  static const warning = Color(0xFFF59E0B);
-  static const danger = Color(0xFFEF4444);
-  static const info = Color(0xFF3B82F6);
-  static const pink = Color(0xFFEC4899);
-  static const idle = Color(0xFF94A3B8);
-
-  static const brandGradient = LinearGradient(
-    colors: [primary, violet],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const auroraGradient = LinearGradient(
-    colors: [primary, violet, cyan],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  // Signal colours, the same in both modes. Green is tracked work, amber is a
+  // break, vermilion is the "now" hand and anything destructive.
+  static const primary = Color(0xFF1C8560);
+  static const violet = Color(0xFF75689B);
+  static const cyan = Color(0xFF3E7CA8);
+  static const success = primary;
+  static const warning = Color(0xFFD08A1E);
+  static const danger = Color(0xFFD8402F);
+  static const now = danger;
+  static const info = cyan;
+  static const pink = Color(0xFFB0654C);
+  static const idle = Color(0xFF8A928D);
 
   /// Categorical colours for charts, in a fixed order.
   static const chart = [
-    Color(0xFF6366F1),
-    Color(0xFF22D3EE),
-    Color(0xFF22C55E),
-    Color(0xFFF59E0B),
-    Color(0xFFEC4899),
-    Color(0xFF8B5CF6),
-    Color(0xFF0EA5E9),
-    Color(0xFF84CC16),
+    Color(0xFF1C8560),
+    Color(0xFFD08A1E),
+    Color(0xFF3E7CA8),
+    Color(0xFFB0654C),
+    Color(0xFF75689B),
+    Color(0xFF8E9A3B),
+    Color(0xFF4FA3A0),
+    Color(0xFF9C5A7B),
   ];
 
   static Color chartAt(int i) => chart[i % chart.length];
 
   static const dark = AppColors(
-    background: Color(0xFF0A0C16),
-    surface: Color(0xFF121527),
-    surfaceAlt: Color(0xFF191D33),
-    surfaceHover: Color(0xFF20253F),
-    border: Color(0x1FFFFFFF),
-    text: Color(0xFFF1F3FB),
-    textMuted: Color(0xFFA3A9C2),
-    textSubtle: Color(0xFF6B7290),
-    glass: Color(0xB3141830),
-    glassBorder: Color(0x26FFFFFF),
-    glassFill: Color(0xA6121527),
-    glassHighlight: Color(0x1FFFFFFF),
-    shadow: Color(0x66000000),
+    background: Color(0xFF101312),
+    surface: Color(0xFF181C1A),
+    surfaceAlt: Color(0xFF212624),
+    surfaceHover: Color(0xFF2A302D),
+    border: Color(0xFF2F3633),
+    text: Color(0xFFEDF0EC),
+    textMuted: Color(0xFFA5AEA8),
+    textSubtle: Color(0xFF7C8680),
+    glass: Color(0xFF181C1A),
+    glassBorder: Color(0xFF2F3633),
+    glassFill: Color(0xFF181C1A),
+    glassHighlight: Color(0x00000000),
+    shadow: Color(0x00000000),
   );
 
   static const light = AppColors(
-    background: Color(0xFFF5F6FB),
-    surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFF0F2F9),
-    surfaceHover: Color(0xFFE8EBF6),
-    border: Color(0xFFE2E5F0),
-    text: Color(0xFF12152A),
-    textMuted: Color(0xFF5A6180),
-    textSubtle: Color(0xFF8D93AE),
-    glass: Color(0xC7FFFFFF),
-    glassBorder: Color(0x99FFFFFF),
-    glassFill: Color(0xC2FFFFFF),
-    glassHighlight: Color(0xE6FFFFFF),
-    shadow: Color(0x1A1E2550),
+    background: Color(0xFFF1F3EF),
+    surface: Color(0xFFFDFDFB),
+    surfaceAlt: Color(0xFFEBEEE8),
+    surfaceHover: Color(0xFFE1E5DD),
+    border: Color(0xFFD5DAD1),
+    text: Color(0xFF161A18),
+    textMuted: Color(0xFF555E58),
+    textSubtle: Color(0xFF757E78),
+    glass: Color(0xFFFDFDFB),
+    glassBorder: Color(0xFFD5DAD1),
+    glassFill: Color(0xFFFDFDFB),
+    glassHighlight: Color(0x00FFFFFF),
+    shadow: Color(0x00000000),
   );
 
   @override
@@ -142,21 +132,41 @@ extension AppThemeContext on BuildContext {
 }
 
 abstract final class AppRadius {
-  static const sm = 12.0;
-  static const md = 16.0;
-  static const lg = 24.0;
-  static const xl = 32.0;
+  static const sm = 4.0;
+  static const md = 6.0;
+  static const lg = 8.0;
+  static const xl = 12.0;
+}
+
+extension BarlowWeight on TextStyle {
+  /// The real cut of this weight. google_fonts picks the font file when a
+  /// style is made, so `copyWith(fontWeight:)` would only smear the old one.
+  TextStyle weight(FontWeight w) =>
+      GoogleFonts.barlow(textStyle: this, fontWeight: w);
 }
 
 abstract final class AppTheme {
   static ThemeData get dark => _build(Brightness.dark, AppColors.dark);
   static ThemeData get light => _build(Brightness.light, AppColors.light);
 
+  /// Large condensed numerals for clocks and totals.
+  static TextStyle figures({required double size, Color? color}) =>
+      GoogleFonts.barlowCondensed(
+        fontSize: size,
+        fontWeight: FontWeight.w600,
+        color: color,
+        height: 1.05,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
   static TextTheme _text(Color body, Color muted) {
-    final base = GoogleFonts.outfitTextTheme();
-    TextStyle? display(TextStyle? s) => GoogleFonts.plusJakartaSans(
+    final base = GoogleFonts.barlowTextTheme();
+    TextStyle? display(TextStyle? s) => GoogleFonts.barlowSemiCondensed(
       textStyle: s,
-    ).copyWith(color: body, fontWeight: FontWeight.w700, letterSpacing: -0.6);
+      fontWeight: FontWeight.w600,
+      color: body,
+      letterSpacing: -0.2,
+    );
     return base
         .copyWith(
           displayLarge: display(
@@ -171,36 +181,27 @@ abstract final class AppTheme {
           headlineLarge: display(base.headlineLarge?.copyWith(fontSize: 28)),
           headlineMedium: display(base.headlineMedium?.copyWith(fontSize: 22)),
           headlineSmall: display(base.headlineSmall?.copyWith(fontSize: 19)),
-          titleLarge: base.titleLarge?.copyWith(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.2,
-          ),
-          titleMedium: base.titleMedium?.copyWith(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
-          titleSmall: base.titleSmall?.copyWith(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-          bodyLarge: base.bodyLarge?.copyWith(fontSize: 15, height: 1.45),
-          bodyMedium: base.bodyMedium?.copyWith(fontSize: 13.5, height: 1.45),
-          bodySmall: base.bodySmall?.copyWith(fontSize: 12, color: muted),
-          labelLarge: base.labelLarge?.copyWith(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-          labelMedium: base.labelMedium?.copyWith(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
-          ),
-          labelSmall: base.labelSmall?.copyWith(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.4,
-          ),
+          titleLarge: base.titleLarge
+              ?.weight(FontWeight.w600)
+              .copyWith(fontSize: 17, letterSpacing: -0.2),
+          titleMedium: base.titleMedium
+              ?.weight(FontWeight.w600)
+              .copyWith(fontSize: 16),
+          titleSmall: base.titleSmall
+              ?.weight(FontWeight.w600)
+              .copyWith(fontSize: 15),
+          bodyLarge: base.bodyLarge?.copyWith(fontSize: 16, height: 1.45),
+          bodyMedium: base.bodyMedium?.copyWith(fontSize: 14.5, height: 1.4),
+          bodySmall: base.bodySmall?.copyWith(fontSize: 13, color: muted),
+          labelLarge: base.labelLarge
+              ?.weight(FontWeight.w600)
+              .copyWith(fontSize: 14),
+          labelMedium: base.labelMedium
+              ?.weight(FontWeight.w600)
+              .copyWith(fontSize: 13, letterSpacing: 0.2),
+          labelSmall: base.labelSmall
+              ?.weight(FontWeight.w600)
+              .copyWith(fontSize: 12, letterSpacing: 0),
         )
         .apply(bodyColor: body, displayColor: body);
   }
@@ -212,7 +213,7 @@ abstract final class AppTheme {
       primary: AppColors.primary,
       onPrimary: Colors.white,
       primaryContainer: AppColors.primary.withValues(alpha: 0.18),
-      onPrimaryContainer: isDark ? const Color(0xFFC7C9FF) : AppColors.primary,
+      onPrimaryContainer: isDark ? const Color(0xFF8FD3B6) : AppColors.primary,
       secondary: AppColors.violet,
       onSecondary: Colors.white,
       tertiary: AppColors.cyan,
@@ -249,7 +250,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: c.background,
       canvasColor: c.background,
       textTheme: text,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       visualDensity: VisualDensity.standard,
       dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
       iconTheme: IconThemeData(color: c.textMuted, size: 20),
@@ -302,7 +303,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: isDark ? const Color(0xFFA5A8FF) : AppColors.primary,
+          foregroundColor: isDark ? const Color(0xFF6CC5A0) : AppColors.primary,
           shape: shape,
           textStyle: text.labelLarge,
         ),
@@ -335,7 +336,9 @@ abstract final class AppTheme {
         selectedColor: AppColors.primary.withValues(alpha: 0.2),
         side: BorderSide(color: c.border),
         labelStyle: text.labelMedium?.copyWith(color: c.text),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         showCheckmark: false,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       ),
@@ -396,7 +399,7 @@ abstract final class AppTheme {
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF2A2F4D) : const Color(0xFF1E2238),
+          color: isDark ? const Color(0xFF39413D) : const Color(0xFF161A18),
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         textStyle: text.bodySmall?.copyWith(color: Colors.white),
@@ -405,8 +408,8 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: isDark
-            ? const Color(0xFF262B47)
-            : const Color(0xFF1E2238),
+            ? const Color(0xFF39413D)
+            : const Color(0xFF161A18),
         contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -490,6 +493,9 @@ class ThemeController extends ChangeNotifier {
   ThemeMode _mode = ThemeMode.dark;
   bool _reducedMotion = false;
 
+  /// Set once the user picks a theme, so the slower restore cannot undo it.
+  bool _chosen = false;
+
   ThemeMode get mode => _mode;
   bool get reducedMotion => _reducedMotion;
 
@@ -501,7 +507,9 @@ class ThemeController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(_key);
-      final mode = ThemeMode.values.where((m) => m.name == saved).firstOrNull;
+      final mode = _chosen
+          ? null
+          : ThemeMode.values.where((m) => m.name == saved).firstOrNull;
       final reduced = prefs.getBool(_motionKey) ?? false;
       if ((mode != null && mode != _mode) || reduced != _reducedMotion) {
         _mode = mode ?? _mode;
@@ -512,7 +520,8 @@ class ThemeController extends ChangeNotifier {
   }
 
   Future<void> setMode(ThemeMode mode) async {
-    if (mode == _mode) return;
+    if (mode == _mode && _chosen) return;
+    _chosen = true;
     _mode = mode;
     notifyListeners();
     try {

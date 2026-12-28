@@ -13,8 +13,8 @@ class LoginPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = context.screenWidth >= 980;
     return Scaffold(
-      body: AuroraBackground(
-        grid: true,
+      body: PageBackground(
+        ruled: true,
         child: SafeArea(
           child: wide
               ? Row(
@@ -54,13 +54,3 @@ class LoginPage extends StatelessWidget {
     );
   }
 }
-
-// -----------------------------------------------------------------------------
-// Hero (wide screens)
-// -----------------------------------------------------------------------------
-
-// -----------------------------------------------------------------------------
-// Auth card
-// -----------------------------------------------------------------------------
-
-/// Four-colour "G" without an image asset.

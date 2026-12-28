@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
+import '../core/constants/app_strings.dart';
 import '../core/widgets/ui_kit.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/company/presentation/providers/company_provider.dart';
-import 'navigation_provider.dart';
-import 'package:time_trak/core/constants/app_strings.dart';
-
+import '../features/focus/focus_panel.dart';
+import '../features/focus/focus_timer.dart';
+import 'command_palette.dart';
 
 class ShellDestination {
   final int index;
@@ -31,7 +33,7 @@ class ShellDestination {
   });
 }
 
-/// Extra sidebar link that is not a page (e.g. "Open web portal").
+/// Extra navigation entry that is not a page (e.g. "Open web portal").
 class ShellLink {
   final IconData icon;
   final String label;
@@ -39,11 +41,22 @@ class ShellLink {
   const ShellLink(this.icon, this.label, this.onTap);
 }
 
+/// Colours of the header board. It stays dark in both themes, like the
+/// indicator boards over a platform.
+abstract final class _Board {
+  static const background = Color(0xFF161A18);
+  static const raised = Color(0xFF2A302D);
+  static const text = Color(0xFFF3F4EF);
+  static const muted = Color(0xFFB0B8B2);
+}
+
 /// Responsive app chrome:
-/// * desktop — collapsible sidebar + top bar
-/// * tablet  — icon rail + top bar
-/// * phone   — top bar + bottom navigation with a "More" sheet
-class AppShell extends StatelessWidget {
+/// * desktop — a header board with labelled destinations
+/// * tablet  — the same board with icons only
+/// * phone   — a slim board and a bottom bar with a "More" sheet
+///
+/// ⌘K / Ctrl+K opens the command palette everywhere; Alt+1…9 switches pages.
+class AppShell extends StatefulWidget {
   final List<ShellDestination> destinations;
   final List<ShellLink> links;
   final int selectedIndex;
@@ -59,52 +72,88 @@ class AppShell extends StatelessWidget {
     required this.child,
   });
 
-  ShellDestination? get _current =>
-      destinations.where((d) => d.index == selectedIndex).firstOrNull;
+  void openPalette(BuildContext context) => showCommandPalette(
+    context,
+    destinations: destinations,
+    links: links,
+    onSelect: onSelect,
+  );
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  // Physical keys: Option+digit types a symbol on a Mac.
+  static const _digits = [
+    PhysicalKeyboardKey.digit1,
+    PhysicalKeyboardKey.digit2,
+    PhysicalKeyboardKey.digit3,
+    PhysicalKeyboardKey.digit4,
+    PhysicalKeyboardKey.digit5,
+    PhysicalKeyboardKey.digit6,
+    PhysicalKeyboardKey.digit7,
+    PhysicalKeyboardKey.digit8,
+    PhysicalKeyboardKey.digit9,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  /// Listens to the keyboard directly, so shortcuts also work when nothing on
+  /// the page has focus. Dialogs and pushed pages keep their own keys.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    final keys = HardwareKeyboard.instance;
+    if (event.logicalKey == LogicalKeyboardKey.keyK &&
+        (keys.isMetaPressed || keys.isControlPressed)) {
+      widget.openPalette(context);
+      return true;
+    }
+    final digit = _digits.indexOf(event.physicalKey);
+    final typing =
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorStateOfType<EditableTextState>() !=
+        null;
+    if (keys.isAltPressed &&
+        !typing &&
+        digit >= 0 &&
+        digit < widget.destinations.length) {
+      widget.onSelect(widget.destinations[digit].index);
+      return true;
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final content = _PageSwitcher(pageKey: selectedIndex, child: child);
-
-    if (context.isPhone) {
-      return _PhoneShell(shell: this, content: content);
-    }
-
-    final collapsed =
-        context.isTablet || context.watch<NavigationProvider>().isCollapsed;
-    // A still colour glow behind everything, showing through the glass.
-    return AuroraBackground(
-      animate: false,
-      intensity: 0.55,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Row(
-          children: [
-            _Sidebar(
-              shell: this,
-              collapsed: collapsed,
-              allowToggle: !context.isTablet,
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  _TopBar(title: _current?.label ?? 'Time Trak'),
-                  Expanded(child: content),
-                ],
-              ),
-            ),
-          ],
-        ),
+    final content = _PageSwitcher(
+      pageKey: widget.selectedIndex,
+      child: widget.child,
+    );
+    if (context.isPhone) return _PhoneShell(shell: widget, content: content);
+    return Scaffold(
+      body: Column(
+        children: [
+          _HeaderBoard(shell: widget),
+          Expanded(child: content),
+        ],
       ),
     );
   }
 }
 
-// -----------------------------------------------------------------------------
-// Page transition
-// -----------------------------------------------------------------------------
-
-/// Quick, plain cross-fade between pages.
+/// Quick cross-fade between pages.
 class _PageSwitcher extends StatelessWidget {
   final Object pageKey;
   final Widget child;
@@ -114,7 +163,7 @@ class _PageSwitcher extends StatelessWidget {
   Widget build(BuildContext context) {
     if (reduceMotion(context)) return child;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 150),
+      duration: const Duration(milliseconds: 180),
       layoutBuilder: (current, previous) =>
           Stack(fit: StackFit.expand, children: [...previous, ?current]),
       child: KeyedSubtree(key: ValueKey(pageKey), child: child),
@@ -123,424 +172,364 @@ class _PageSwitcher extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// Sidebar (desktop / tablet)
+// Header board (tablet and up)
 // -----------------------------------------------------------------------------
 
-class _Sidebar extends StatelessWidget {
+class _HeaderBoard extends StatelessWidget {
   final AppShell shell;
-  final bool collapsed;
-  final bool allowToggle;
-
-  const _Sidebar({
-    required this.shell,
-    required this.collapsed,
-    required this.allowToggle,
-  });
+  const _HeaderBoard({required this.shell});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final width = context.screenWidth;
+    final labelled = width >= 1080;
     final company = context.watch<CompanyProvider>();
-    final sections = <String, List<ShellDestination>>{};
-    for (final d in shell.destinations) {
-      sections.putIfAbsent(d.section, () => []).add(d);
-    }
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-      width: collapsed ? 84 : 272,
-      child: GlassBar(
-        border: Border(right: BorderSide(color: colors.border)),
-        child: SafeArea(
-          right: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Brand
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  collapsed ? 0 : 18,
-                  20,
-                  collapsed ? 0 : 10,
-                  12,
-                ),
-                child: Row(
-                  mainAxisAlignment: collapsed
-                      ? MainAxisAlignment.center
-                      : MainAxisAlignment.start,
-                  children: [
-                    const BrandMark(size: 40),
-                    if (!collapsed) ...[
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Time Trak',
-                              style: context.text.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              company.company?.name ??
-                                  (company.isSuperAdmin
-                                      ? 'Platform console'
-                                      : 'Workspace'),
-                              style: context.text.bodySmall,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (allowToggle)
-                        IconButton(
-                          tooltip: AppStrings.collapseSidebar,
-                          onPressed: context
-                              .read<NavigationProvider>()
-                              .toggleSidebar,
-                          icon: const Icon(
-                            Icons.keyboard_double_arrow_left_rounded,
-                            size: 20,
-                          ),
-                        ),
-                    ],
-                  ],
-                ),
-              ),
-              if (collapsed && allowToggle)
-                Center(
-                  child: IconButton(
-                    tooltip: AppStrings.expandSidebar,
-                    onPressed: context.read<NavigationProvider>().toggleSidebar,
-                    icon: const Icon(
-                      Icons.keyboard_double_arrow_right_rounded,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  children: [
-                    for (final entry in sections.entries) ...[
-                      if (!collapsed)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
-                          child: Text(
-                            entry.key.toUpperCase(),
-                            style: context.text.labelSmall?.copyWith(
-                              color: colors.textSubtle,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                        )
-                      else
-                        const SizedBox(height: 14),
-                      for (final d in entry.value)
-                        _NavItem(
-                          icon: d.selectedIndexMatches(shell.selectedIndex)
-                              ? d.selectedIcon
-                              : d.icon,
-                          label: d.label,
-                          badge: d.badge,
-                          selected: d.selectedIndexMatches(shell.selectedIndex),
-                          collapsed: collapsed,
-                          onTap: () => shell.onSelect(d.index),
-                        ),
-                    ],
-                    if (shell.links.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      for (final l in shell.links)
-                        _NavItem(
-                          icon: l.icon,
-                          label: l.label,
-                          selected: false,
-                          collapsed: collapsed,
-                          onTap: l.onTap,
-                          trailing: Icons.open_in_new_rounded,
-                        ),
-                    ],
-                  ],
-                ),
-              ),
-              _UserCard(collapsed: collapsed),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-extension on ShellDestination {
-  bool selectedIndexMatches(int i) => index == i;
-}
-
-class _NavItem extends StatefulWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final bool collapsed;
-  final VoidCallback onTap;
-  final int badge;
-  final IconData? trailing;
-
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.collapsed,
-    required this.onTap,
-    this.badge = 0,
-    this.trailing,
-  });
-
-  @override
-  State<_NavItem> createState() => _NavItemState();
-}
-
-class _NavItemState extends State<_NavItem> {
-  final _hover = ValueNotifier(false);
-
-  @override
-  void dispose() {
-    _hover.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: _hover,
-    builder: (context, hover, _) => _build(context, hover),
-  );
-
-  Widget _build(BuildContext context, bool hover) {
-    final colors = context.colors;
-    final selected = widget.selected;
-    final fg = selected
-        ? Colors.white
-        : (hover ? colors.text : colors.textMuted);
-
-    final item = MouseRegion(
-      onEnter: (_) => _hover.value = true,
-      onExit: (_) => _hover.value = false,
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          margin: const EdgeInsets.symmetric(vertical: 2),
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.collapsed ? 0 : 12,
-            vertical: 11,
-          ),
-          transform: Matrix4.translationValues(
-            hover && !selected && !widget.collapsed ? 3 : 0,
-            0,
-            0,
-          ),
-          decoration: BoxDecoration(
-            gradient: selected ? AppColors.brandGradient : null,
-            color: selected
-                ? null
-                : (hover ? colors.surfaceHover : Colors.transparent),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.4),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                      spreadRadius: -4,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: widget.collapsed
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.start,
-            children: [
-              Badge(
-                isLabelVisible: widget.badge > 0 && widget.collapsed,
-                label: Text('${widget.badge}'),
-                backgroundColor: AppColors.danger,
-                child: Icon(widget.icon, size: 20, color: fg),
-              ),
-              if (!widget.collapsed) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: fg,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (widget.badge > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? Colors.white.withValues(alpha: 0.25)
-                          : AppColors.danger,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '${widget.badge}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                if (widget.trailing != null)
-                  Icon(widget.trailing, size: 14, color: colors.textSubtle),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-    return widget.collapsed
-        ? Tooltip(message: widget.label, preferBelow: false, child: item)
-        : item;
-  }
-}
-
-class _UserCard extends StatelessWidget {
-  final bool collapsed;
-  const _UserCard({required this.collapsed});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final auth = context.watch<AuthProvider>();
-    final company = context.watch<CompanyProvider>();
-    final user = company.context?.user;
-    final name =
-        user?.displayName ?? auth.user?.email?.split('@').first ?? 'You';
-    final role = company.isSuperAdmin
-        ? 'Platform admin'
-        : company.isCompanyAdmin
-        ? 'Company admin'
-        : 'Member';
-
-    final avatar = UserAvatar(name: name, imageUrl: user?.avatarUrl);
-    return Container(
-      margin: const EdgeInsets.all(12),
-      padding: EdgeInsets.all(collapsed ? 6 : 10),
-      decoration: BoxDecoration(
-        color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
-      ),
-      child: _AccountMenu(
-        child: collapsed
-            ? Center(child: avatar)
-            : Row(
-                children: [
-                  avatar,
-                  const SizedBox(width: 10),
-                  Expanded(
+    return Material(
+      color: _Board.background,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 64,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: context.gutter - 8),
+            child: Row(
+              children: [
+                const SizedBox(width: 8),
+                const BrandMark(size: 34, tile: false),
+                if (width >= 1280) ...[
+                  const SizedBox(width: 12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 170),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          name,
-                          style: context.text.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                          'Time Trak',
+                          style: context.text.titleMedium?.copyWith(
+                            color: _Board.text,
+                            height: 1.15,
                           ),
-                          overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          role,
-                          style: context.text.bodySmall,
+                          company.company?.name ??
+                              (company.isSuperAdmin
+                                  ? 'Platform console'
+                                  : 'Workspace'),
+                          style: context.text.bodySmall?.copyWith(
+                            color: _Board.muted,
+                            height: 1.2,
+                          ),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
-                  Icon(
-                    Icons.unfold_more_rounded,
-                    size: 18,
-                    color: colors.textSubtle,
-                  ),
                 ],
-              ),
+                SizedBox(width: labelled ? 24 : 12),
+                Expanded(
+                  child: _BoardNav(shell: shell, labelled: labelled),
+                ),
+                const SizedBox(width: 8),
+                _BoardButton(
+                  tooltip: 'Search and commands (⌘K or Ctrl+K)',
+                  icon: Icons.search_rounded,
+                  label: width >= 1360 ? 'Search' : null,
+                  onTap: () => shell.openPalette(context),
+                ),
+                const SizedBox(width: 6),
+                const _FocusChip(),
+                const SizedBox(width: 6),
+                const _AccountMenu(),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Popup with account details, theme choice, version and sign-out.
-class _AccountMenu extends StatelessWidget {
-  final Widget child;
-  const _AccountMenu({required this.child});
+/// Destinations with one marker that slides under the current page.
+class _BoardNav extends StatefulWidget {
+  final AppShell shell;
+  final bool labelled;
+  const _BoardNav({required this.shell, required this.labelled});
+
+  @override
+  State<_BoardNav> createState() => _BoardNavState();
+}
+
+class _BoardNavState extends State<_BoardNav> {
+  final _keys = <int, GlobalKey>{};
+  final _row = GlobalKey();
+  Rect? _marker;
+
+  void _measure() {
+    if (!mounted) return;
+    final item = _keys[widget.shell.selectedIndex]?.currentContext
+        ?.findRenderObject();
+    final row = _row.currentContext?.findRenderObject();
+    if (item is! RenderBox || row is! RenderBox || !item.hasSize) return;
+    final next = item.localToGlobal(Offset.zero, ancestor: row) & item.size;
+    if (next != _marker) setState(() => _marker = next);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.read<AuthProvider>();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final shell = widget.shell;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Stack(
+        key: _row,
+        children: [
+          SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                for (final d in shell.destinations)
+                  _BoardNavItem(
+                    key: _keys.putIfAbsent(d.index, GlobalKey.new),
+                    icon: d.icon,
+                    label: d.label,
+                    badge: d.badge,
+                    selected: d.index == shell.selectedIndex,
+                    labelled: widget.labelled,
+                    onTap: () => shell.onSelect(d.index),
+                  ),
+                for (final l in shell.links)
+                  _BoardNavItem(
+                    icon: l.icon,
+                    label: l.label,
+                    labelled: widget.labelled,
+                    onTap: l.onTap,
+                  ),
+              ],
+            ),
+          ),
+          if (_marker != null)
+            AnimatedPositioned(
+              duration: reduceMotion(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 260),
+              curve: Curves.easeInOutCubic,
+              left: _marker!.left + 10,
+              width: _marker!.width - 20,
+              bottom: 0,
+              height: 4,
+              child: const ColoredBox(color: AppColors.now),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BoardNavItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int badge;
+  final bool selected;
+  final bool labelled;
+  final VoidCallback onTap;
+
+  const _BoardNavItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.labelled,
+    required this.onTap,
+    this.badge = 0,
+    this.selected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? _Board.text : _Board.muted;
+    final item = Semantics(
+      selected: selected,
+      button: true,
+      label: badge > 0 ? '$label, $badge pending' : label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: _Board.raised,
+        focusColor: _Board.raised,
+        child: Container(
+          height: 64,
+          padding: EdgeInsets.symmetric(horizontal: labelled ? 12 : 14),
+          child: Row(
+            children: [
+              if (labelled)
+                Text(
+                  label,
+                  style: context.text.labelLarge?.copyWith(color: color),
+                )
+              else
+                AppIcon(icon, size: 21, color: color),
+              if (badge > 0) ...[const SizedBox(width: 6), _CountBadge(badge)],
+            ],
+          ),
+        ),
+      ),
+    );
+    return labelled ? item : Tooltip(message: label, child: item);
+  }
+}
+
+class _CountBadge extends StatelessWidget {
+  final int count;
+  const _CountBadge(this.count);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 18),
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(
+      color: AppColors.warning,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+    ),
+    child: Text(
+      '$count',
+      textAlign: TextAlign.center,
+      style: context.text.labelSmall
+          ?.weight(FontWeight.w600)
+          .copyWith(color: _Board.background),
+    ),
+  );
+}
+
+class _BoardButton extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final String? label;
+  final Color? fill;
+  final VoidCallback onTap;
+
+  const _BoardButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+    this.label,
+    this.fill,
+  });
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: fill ?? _Board.raised,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          constraints: const BoxConstraints(minWidth: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AppIcon(icon, size: 19, color: _Board.text),
+              if (label != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  label!,
+                  style: context.text.labelLarge?.copyWith(
+                    color: _Board.text,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Opens the focus timer and shows its countdown while it runs.
+class _FocusChip extends StatelessWidget {
+  const _FocusChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.watch<FocusTimer>();
+    return _BoardButton(
+      tooltip: 'Focus timer',
+      icon: Icons.timer_rounded,
+      label: t.isIdle ? null : formatCountdown(t.left),
+      fill: switch (t.phase) {
+        FocusPhase.idle => null,
+        FocusPhase.focus => AppColors.primary,
+        FocusPhase.rest => const Color(0xFF94610F),
+      },
+      onTap: () => showFocusTimer(context),
+    );
+  }
+}
+
+/// Avatar with account details, theme choice, version and sign-out.
+class _AccountMenu extends StatelessWidget {
+  const _AccountMenu();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final user = context.watch<CompanyProvider>().context?.user;
     final theme = context.watch<ThemeController>();
+    final name =
+        user?.displayName ?? auth.user?.email?.split('@').first ?? 'You';
     return PopupMenuButton<String>(
       tooltip: AppStrings.account,
-      position: PopupMenuPosition.over,
-      offset: const Offset(0, -8),
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 8),
       onSelected: (v) async {
-        switch (v) {
-          case 'light':
-            theme.setMode(ThemeMode.light);
-          case 'dark':
-            theme.setMode(ThemeMode.dark);
-          case 'system':
-            theme.setMode(ThemeMode.system);
-          case 'signout':
-            if (await confirmAction(
-              context,
-              title: AppStrings.signOut2,
-              message: 'You can sign back in at any time.',
-              confirmLabel: 'Sign out',
-            )) {
-              auth.signOut();
-            }
+        if (v != 'signout') return theme.setMode(ThemeMode.values.byName(v));
+        if (await confirmAction(
+          context,
+          title: AppStrings.signOut2,
+          message: 'You can sign back in at any time.',
+          confirmLabel: 'Sign out',
+        )) {
+          auth.signOut();
         }
       },
       itemBuilder: (context) => [
         PopupMenuItem(
           enabled: false,
-          child: Text(auth.user?.email ?? '', style: context.text.bodySmall),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: context.text.titleSmall?.copyWith(
+                  color: context.colors.text,
+                ),
+              ),
+              Text(auth.user?.email ?? '', style: context.text.bodySmall),
+            ],
+          ),
         ),
         const PopupMenuDivider(),
         for (final (mode, icon, label) in [
-          (ThemeMode.light, Icons.light_mode_rounded, 'Light'),
-          (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'),
-          (ThemeMode.system, Icons.brightness_auto_rounded, 'System'),
+          (ThemeMode.light, Icons.light_mode_rounded, 'Light theme'),
+          (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark theme'),
+          (ThemeMode.system, Icons.brightness_auto_rounded, 'Match system'),
         ])
           PopupMenuItem(
             value: mode.name,
             child: Row(
               children: [
-                Icon(icon, size: 18),
+                AppIcon(icon, size: 18),
                 const SizedBox(width: 12),
-                Expanded(child: Text('$label theme')),
+                Expanded(child: Text(label)),
                 if (theme.mode == mode)
-                  const Icon(
-                    Icons.check_rounded,
-                    size: 18,
-                    color: AppColors.primary,
-                  ),
+                  const AppIcon(Icons.check_rounded, size: 18),
               ],
             ),
           ),
@@ -549,9 +538,9 @@ class _AccountMenu extends StatelessWidget {
           value: 'signout',
           child: Row(
             children: [
-              Icon(Icons.logout_rounded, size: 18, color: AppColors.danger),
+              AppIcon(Icons.logout_rounded, size: 18, color: AppColors.danger),
               SizedBox(width: 12),
-              Text('Sign out', style: TextStyle(color: AppColors.danger)),
+              Text(AppStrings.signOut),
             ],
           ),
         ),
@@ -561,128 +550,15 @@ class _AccountMenu extends StatelessWidget {
           child: FutureBuilder<PackageInfo>(
             future: PackageInfo.fromPlatform(),
             builder: (context, s) => Text(
-              s.hasData ? 'Time Trak v${s.data!.version}' : '',
+              s.hasData ? 'Version ${s.data!.version}' : '',
               style: context.text.bodySmall,
             ),
           ),
         ),
       ],
-      child: child,
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Top bar (desktop / tablet)
-// -----------------------------------------------------------------------------
-
-class _TopBar extends StatelessWidget {
-  final String title;
-  const _TopBar({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final company = context.watch<CompanyProvider>();
-    return GlassBar(
-      border: Border(bottom: BorderSide(color: colors.border)),
-      child: Container(
-        height: 64,
-        padding: EdgeInsets.symmetric(horizontal: context.gutter),
-        child: Row(
-          children: [
-            Text(
-              title,
-              style: context.text.titleMedium?.copyWith(
-                color: colors.textMuted,
-              ),
-            ),
-            if (company.company != null) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: colors.textSubtle,
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  company.company!.name,
-                  style: context.text.titleMedium,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-            const Spacer(),
-            _LiveClock(),
-            const SizedBox(width: 8),
-            const _ThemeToggle(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LiveClock extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    if (context.screenWidth < 820) return const SizedBox.shrink();
-    return StreamBuilder<DateTime>(
-      stream: Stream.periodic(
-        const Duration(seconds: 30),
-        (_) => DateTime.now(),
-      ),
-      initialData: DateTime.now(),
-      builder: (context, s) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: context.colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: context.colors.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.access_time_rounded,
-              size: 15,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              '${formatDate(s.data)} · ${formatTime(s.data)}',
-              style: context.text.labelMedium,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ThemeToggle extends StatelessWidget {
-  const _ThemeToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = context.isDark;
-    return IconButton(
-      tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
-      onPressed: () =>
-          context.read<ThemeController>().toggle(Theme.of(context).brightness),
-      icon: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 400),
-        transitionBuilder: (child, anim) => RotationTransition(
-          turns: Tween(begin: 0.6, end: 1.0).animate(anim),
-          child: ScaleTransition(scale: anim, child: child),
-        ),
-        child: Icon(
-          dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-          key: ValueKey(dark),
-          color: dark ? AppColors.warning : AppColors.primary,
-        ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: UserAvatar(name: name, imageUrl: user?.avatarUrl, radius: 17),
       ),
     );
   }
@@ -700,111 +576,79 @@ class _PhoneShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final primary = shell.destinations.where((d) => d.primary).take(4).toList();
     final more = shell.destinations.where((d) => !primary.contains(d)).toList();
     final hasMore = more.isNotEmpty || shell.links.isNotEmpty;
-    final selectedPrimary = primary.indexWhere(
-      (d) => d.index == shell.selectedIndex,
-    );
-    final company = context.watch<CompanyProvider>();
-    final user = company.context?.user;
-    final auth = context.watch<AuthProvider>();
-    final name =
-        user?.displayName ?? auth.user?.email?.split('@').first ?? 'You';
-
-    return AuroraBackground(
-      animate: false,
-      intensity: 0.55,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          flexibleSpace: const GlassBar(child: SizedBox.expand()),
-          titleSpacing: 16,
-          title: Row(
-            children: [
-              const BrandMark(size: 30),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    final current = shell.destinations
+        .where((d) => d.index == shell.selectedIndex)
+        .firstOrNull;
+    return Scaffold(
+      body: Column(
+        children: [
+          Material(
+            color: _Board.background,
+            child: SafeArea(
+              bottom: false,
+              child: SizedBox(
+                height: 56,
+                child: Row(
                   children: [
-                    Text(
-                      shell._current?.label ?? 'Time Trak',
-                      style: context.text.titleMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (company.company != null)
-                      Text(
-                        company.company!.name,
-                        style: context.text.bodySmall,
+                    const SizedBox(width: 14),
+                    const BrandMark(size: 28, tile: false),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        current?.label ?? 'Time Trak',
+                        style: context.text.titleMedium?.copyWith(
+                          color: _Board.text,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
+                    ),
+                    _BoardButton(
+                      tooltip: 'Search and commands',
+                      icon: Icons.search_rounded,
+                      onTap: () => shell.openPalette(context),
+                    ),
+                    const SizedBox(width: 6),
+                    const _FocusChip(),
+                    const SizedBox(width: 4),
+                    const _AccountMenu(),
+                    const SizedBox(width: 8),
                   ],
                 ),
               ),
-            ],
-          ),
-          actions: [
-            const _ThemeToggle(),
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: _AccountMenu(
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: UserAvatar(
-                    name: name,
-                    imageUrl: user?.avatarUrl,
-                    radius: 16,
-                  ),
-                ),
-              ),
             ),
-          ],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Container(height: 1, color: colors.border),
           ),
-        ),
-        body: content,
-        bottomNavigationBar: GlassBar(
-          border: Border(top: BorderSide(color: colors.border)),
-          child: NavigationBar(
-            backgroundColor: Colors.transparent,
-            selectedIndex: selectedPrimary >= 0
-                ? selectedPrimary
-                : primary.length,
-            onDestinationSelected: (i) {
-              if (i < primary.length) {
-                shell.onSelect(primary[i].index);
-              } else {
-                _showMore(context, more);
-              }
-            },
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: [
-              for (final d in primary)
-                NavigationDestination(
-                  icon: Badge(
-                    isLabelVisible: d.badge > 0,
-                    label: Text('${d.badge}'),
-                    child: Icon(d.icon),
+          Expanded(child: content),
+        ],
+      ),
+      bottomNavigationBar: ToolbarSurface(
+        border: Border(top: BorderSide(color: context.colors.border)),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 62,
+            child: Row(
+              children: [
+                for (final d in primary)
+                  _BottomItem(
+                    icon: d.icon,
+                    label: d.label,
+                    badge: d.badge,
+                    selected: d.index == shell.selectedIndex,
+                    onTap: () => shell.onSelect(d.index),
                   ),
-                  selectedIcon: Icon(d.selectedIcon),
-                  label: d.label,
-                ),
-              if (hasMore)
-                NavigationDestination(
-                  icon: Badge(
-                    isLabelVisible: more.any((d) => d.badge > 0),
-                    smallSize: 8,
-                    child: const Icon(Icons.grid_view_rounded),
+                if (hasMore)
+                  _BottomItem(
+                    icon: Icons.more_horiz_rounded,
+                    label: AppStrings.more,
+                    badge: more.fold(0, (a, d) => a + d.badge),
+                    selected: more.any((d) => d.index == shell.selectedIndex),
+                    onTap: () => _showMore(context, more),
                   ),
-                  selectedIcon: const Icon(Icons.grid_view_rounded),
-                  label: AppStrings.more,
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -814,46 +658,36 @@ class _PhoneShell extends StatelessWidget {
   void _showMore(BuildContext context, List<ShellDestination> more) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('More', style: ctx.text.headlineSmall),
-              const SizedBox(height: 12),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  for (final (i, d) in more.indexed)
-                    _MoreTile(
-                      icon: d.icon,
-                      label: d.label,
-                      badge: d.badge,
-                      selected: d.index == shell.selectedIndex,
-                      color: AppColors.chartAt(i),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        shell.onSelect(d.index);
-                      },
-                    ),
-                  for (final (i, l) in shell.links.indexed)
-                    _MoreTile(
-                      icon: l.icon,
-                      label: l.label,
-                      color: AppColors.chartAt(more.length + i),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        l.onTap();
-                      },
-                    ),
-                ],
-              ),
+              for (final d in more)
+                ListTile(
+                  leading: AppIcon(d.icon, size: 22),
+                  title: Text(d.label),
+                  trailing: d.badge > 0
+                      ? _CountBadge(d.badge)
+                      : const AppIcon(Icons.chevron_right_rounded, size: 18),
+                  selected: d.index == shell.selectedIndex,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    shell.onSelect(d.index);
+                  },
+                ),
+              for (final l in shell.links)
+                ListTile(
+                  leading: AppIcon(l.icon, size: 22),
+                  title: Text(l.label),
+                  trailing: const AppIcon(Icons.open_in_new_rounded, size: 18),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    l.onTap();
+                  },
+                ),
             ],
           ),
         ),
@@ -862,46 +696,62 @@ class _PhoneShell extends StatelessWidget {
   }
 }
 
-class _MoreTile extends StatelessWidget {
+class _BottomItem extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
-  final VoidCallback onTap;
-  final bool selected;
   final int badge;
+  final bool selected;
+  final VoidCallback onTap;
 
-  const _MoreTile({
+  const _BottomItem({
     required this.icon,
     required this.label,
-    required this.color,
+    required this.badge,
+    required this.selected,
     required this.onTap,
-    this.selected = false,
-    this.badge = 0,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SurfaceCard(
-      padding: const EdgeInsets.all(10),
-      color: selected ? AppColors.primary.withValues(alpha: 0.15) : null,
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Badge(
-            isLabelVisible: badge > 0,
-            label: Text('$badge'),
-            child: IconBadge(icon: icon, color: color, size: 42),
+    final colors = context.colors;
+    final color = selected ? colors.text : colors.textMuted;
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            children: [
+              AnimatedContainer(
+                duration: reduceMotion(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                height: 3,
+                width: selected ? 34 : 0,
+                color: AppColors.now,
+              ),
+              const Spacer(),
+              Badge(
+                isLabelVisible: badge > 0,
+                offset: const Offset(12, -5),
+                label: Text('$badge'),
+                backgroundColor: AppColors.warning,
+                textColor: _Board.background,
+                child: AppIcon(icon, size: 22, color: color),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.labelSmall?.copyWith(color: color),
+              ),
+              const Spacer(),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: context.text.labelMedium,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -1,20 +1,22 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 
 import '../../theme/app_theme.dart';
-import 'effects_3d.dart';
+import 'app_icon.dart';
+import 'motion.dart';
 import 'responsive.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
-
 
 export '../state/keep_alive.dart';
 export '../state/submit_controller.dart';
 export '../state/ticking.dart';
-export 'effects_3d.dart';
+export 'app_icon.dart';
+export 'brand_mark.dart';
+export 'motion.dart';
+export 'station_dial.dart';
 export 'responsive.dart';
 export '../../theme/app_theme.dart';
 
@@ -58,6 +60,13 @@ String formatTime(DateTime? t) =>
 String formatRelative(DateTime? time) {
   if (time == null) return 'Never';
   final diff = DateTime.now().difference(time);
+  if (diff.isNegative) {
+    // Upcoming times ("in 2d"), e.g. when an invitation expires.
+    final left = -diff;
+    if (left.inMinutes < 60) return 'in ${left.inMinutes + 1}m';
+    if (left.inHours < 48) return 'in ${left.inHours}h';
+    return 'in ${left.inDays}d';
+  }
   if (diff.inMinutes < 1) return 'Just now';
   if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
   if (diff.inHours < 24) return '${diff.inHours}h ago';
@@ -89,7 +98,7 @@ void showSnack(BuildContext context, String message, {bool error = false}) {
       SnackBar(
         content: Row(
           children: [
-            Icon(
+            AppIcon(
               error ? Icons.error_outline_rounded : Icons.check_circle_rounded,
               color: error ? AppColors.danger : AppColors.success,
               size: 20,
@@ -113,7 +122,7 @@ Future<bool> confirmAction(
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      icon: Icon(
+      icon: AppIcon(
         destructive ? Icons.warning_amber_rounded : Icons.help_outline_rounded,
         color: destructive ? AppColors.danger : AppColors.primary,
         size: 32,
@@ -146,13 +155,11 @@ Future<bool> confirmAction(
 // Surfaces
 // =============================================================================
 
-/// Rounded glass panel used for cards and list groups: a translucent fill
-/// over the app backdrop, a hairline border and a soft light sheen on top.
+/// Flat panel with a hairline border: the only card surface in the app.
 class SurfaceCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color? color;
-  final Gradient? gradient;
   final VoidCallback? onTap;
 
   const SurfaceCard({
@@ -160,7 +167,6 @@ class SurfaceCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(20),
     this.color,
-    this.gradient,
     this.onTap,
   });
 
@@ -168,117 +174,38 @@ class SurfaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final radius = BorderRadius.circular(AppRadius.lg);
-    return Container(
-      // Sheen: the top edge catches light, as on iOS glass.
-      foregroundDecoration: BoxDecoration(
+    return Material(
+      // A tint is laid over the surface so translucent colours stay legible.
+      color: color == null
+          ? colors.surface
+          : Color.alphaBlend(color!, colors.surface),
+      shape: RoundedRectangleBorder(
         borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0, 0.35],
-          colors: [
-            colors.glassHighlight.withValues(
-              alpha: colors.glassHighlight.a * (context.isDark ? 0.6 : 0.35),
+        side: BorderSide(color: colors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? Padding(padding: padding, child: child)
+          : InkWell(
+              onTap: onTap,
+              child: Padding(padding: padding, child: child),
             ),
-            colors.glassHighlight.withValues(alpha: 0),
-          ],
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: gradient == null ? (color ?? colors.glassFill) : null,
-            gradient: gradient,
-            borderRadius: radius,
-            border: Border.all(color: colors.border),
-            boxShadow: [
-              BoxShadow(
-                color: colors.shadow,
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-                spreadRadius: -14,
-              ),
-            ],
-          ),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: radius,
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
-      ),
     );
   }
 }
 
-/// Frosted bar (sidebar, top bar, bottom navigation): blurs whatever is
-/// behind it, like iOS toolbars.
-class GlassBar extends StatelessWidget {
+/// Solid bar behind toolbars and navigation.
+class ToolbarSurface extends StatelessWidget {
   final Widget child;
   final Border? border;
-  final BorderRadius? borderRadius;
 
-  const GlassBar({
-    super.key,
-    required this.child,
-    this.border,
-    this.borderRadius,
-  });
+  const ToolbarSurface({super.key, required this.child, this.border});
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final radius = borderRadius ?? BorderRadius.zero;
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.glass,
-            borderRadius: radius,
-            border: border,
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-/// Frosted-glass panel for use over [AuroraBackground].
-class GlassCard extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final double radius;
-
-  const GlassCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(24),
-    this.radius = AppRadius.xl,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            color: colors.glass,
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: colors.glassBorder),
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: context.colors.surface, border: border),
+    child: child,
+  );
 }
 
 /// Card with a title row, optional trailing actions and a body.
@@ -355,14 +282,7 @@ class SectionHeader extends StatelessWidget {
     return Row(
       children: [
         if (icon != null) ...[
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Icon(icon, size: 16, color: AppColors.primary),
-          ),
+          AppIcon(icon, size: 19, color: colors.textMuted),
           const SizedBox(width: 10),
         ],
         Expanded(
@@ -420,13 +340,10 @@ class PageHeader extends StatelessWidget {
       children: [
         if (eyebrow != null) ...[
           Text(
-            eyebrow!.toUpperCase(),
-            style: context.text.labelSmall?.copyWith(
-              color: AppColors.primary,
-              letterSpacing: 1.4,
-            ),
+            eyebrow!,
+            style: context.text.labelMedium?.copyWith(color: colors.textMuted),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
         ],
         Text(
           title,
@@ -490,7 +407,6 @@ class AppPage extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final double maxWidth;
   final double spacing;
-  final bool animate;
 
   const AppPage({
     super.key,
@@ -502,7 +418,6 @@ class AppPage extends StatelessWidget {
     this.onRefresh,
     this.maxWidth = 1360,
     this.spacing = 20,
-    this.animate = true,
   });
 
   @override
@@ -524,8 +439,7 @@ class AppPage extends StatelessWidget {
       itemCount: items.length,
       separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 24 : spacing),
       itemBuilder: (context, i) {
-        final child = ContentWidth(maxWidth: maxWidth, child: items[i]);
-        return animate ? child : child;
+        return ContentWidth(maxWidth: maxWidth, child: items[i]);
       },
     );
     if (onRefresh != null) {
@@ -580,11 +494,10 @@ class StatusPill extends StatelessWidget {
     return Container(
       // Bounded so the label can ellipsize even inside an unbounded Row.
       constraints: const BoxConstraints(maxWidth: 260),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        color: color.withValues(alpha: context.isDark ? 0.22 : 0.13),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -597,7 +510,7 @@ class StatusPill extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ] else if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
+            AppIcon(icon, size: 12, color: color),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -606,10 +519,10 @@ class StatusPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
+                // Pulled toward the text colour so small labels stay readable.
+                color: Color.lerp(color, context.colors.text, 0.45),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -652,11 +565,7 @@ class UserAvatar extends StatelessWidget {
       height: radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [tint, Color.lerp(tint, AppColors.violet, 0.6)!],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Color.lerp(tint, Colors.black, 0.12),
         image: hasImage
             ? DecorationImage(
                 image: NetworkImage(imageUrl!),
@@ -701,6 +610,7 @@ class UserAvatar extends StatelessWidget {
   }
 }
 
+/// Icon on a tinted square, for list leads.
 class IconBadge extends StatelessWidget {
   final IconData icon;
   final Color color;
@@ -714,22 +624,24 @@ class IconBadge extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.3),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: 0.28), color.withValues(alpha: 0.1)],
-        ),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      color: color.withValues(alpha: context.isDark ? 0.22 : 0.13),
+    ),
+    child: AppIcon(
+      icon,
+      color: Color.lerp(
+        color,
+        context.colors.text,
+        context.isDark ? 0.35 : 0.1,
       ),
-      child: Icon(icon, color: color, size: size * 0.5),
-    );
-  }
+      size: size * 0.52,
+    ),
+  );
 }
 
 // =============================================================================
@@ -794,60 +706,18 @@ class KpiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final valueStyle = context.text.headlineLarge?.copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    return TiltCard(
+    final phone = context.isPhone;
+    return PressCard(
       onTap: onTap,
       child: SurfaceCard(
-        padding: EdgeInsets.zero,
-        child: Stack(
+        padding: EdgeInsets.all(phone ? 14 : 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Soft corner glow in the card colour, clipped to the card shape
-            Positioned.fill(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -40,
-                      top: -40,
-                      child: Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              color.withValues(alpha: 0.22),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(context.isPhone ? 14 : 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      IconBadge(
-                        icon: icon,
-                        color: color,
-                        size: context.isPhone ? 34 : 38,
-                      ),
-                      const Spacer(),
-                      if (delta != null) _DeltaChip(delta: delta!),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
                     label,
                     style: context.text.bodyMedium?.copyWith(
                       color: colors.textMuted,
@@ -855,44 +725,60 @@ class KpiCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
-                  if (loading)
-                    const Skeleton(width: 110, height: 30)
-                  else
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        numeric != null ? format!(numeric!) : value!,
-                        style: valueStyle,
-                        maxLines: 1,
-                      ),
-                    ),
-                  // Always reserve the caption line so cards in a row match.
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 24,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            caption ?? '',
-                            style: context.text.bodySmall,
+                ),
+                const SizedBox(width: 6),
+                AppIcon(icon, size: 18, color: color),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (loading)
+              const Skeleton(width: 110, height: 36)
+            else
+              SizedBox(
+                height: phone ? 34 : 40,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: numeric == null
+                      ? Text(value!, style: _figure(phone), maxLines: 1)
+                      : TweenAnimationBuilder<double>(
+                          tween: Tween(end: numeric),
+                          duration: reduceMotion(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 500),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, v, _) => Text(
+                            format!(v),
+                            style: _figure(phone),
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (spark != null && spark!.length > 1)
-                          SizedBox(
-                            width: 72,
-                            height: 24,
-                            child: CustomPaint(
-                              painter: _SparkPainter(spark!, color),
-                            ),
-                          ),
-                      ],
+                ),
+              ),
+            const SizedBox(height: 6),
+            // Always reserve the caption line so cards in a row match.
+            SizedBox(
+              height: 24,
+              child: Row(
+                children: [
+                  if (delta != null) ...[
+                    _Delta(delta: delta!),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: Text(
+                      caption ?? '',
+                      style: context.text.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (spark != null && spark!.length > 1 && !phone)
+                    SizedBox(
+                      width: 64,
+                      height: 20,
+                      child: CustomPaint(painter: _SparkPainter(spark!, color)),
+                    ),
                 ],
               ),
             ),
@@ -901,24 +787,39 @@ class KpiCard extends StatelessWidget {
       ),
     );
   }
+
+  static TextStyle _figure(bool phone) =>
+      AppTheme.figures(size: phone ? 32 : 38);
 }
 
-class _DeltaChip extends StatelessWidget {
+/// Change against the previous period. Neutral ink with an arrow: more hours
+/// is not automatically good, so it isn't coloured as if it were.
+class _Delta extends StatelessWidget {
   final double delta;
-  const _DeltaChip({required this.delta});
+  const _Delta({required this.delta});
 
   @override
   Widget build(BuildContext context) {
     final up = delta >= 0;
-    final color = up ? AppColors.success : AppColors.danger;
-    return StatusPill(
-      label: '${up ? '+' : ''}${(delta * 100).round()}%',
-      color: color,
-      icon: up ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppIcon(
+          up ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+          size: 13,
+          color: context.colors.text,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          '${(delta.abs() * 100).round()}%',
+          style: context.text.labelMedium,
+        ),
+      ],
     );
   }
 }
 
+/// Small columns, one per value.
 class _SparkPainter extends CustomPainter {
   final List<double> values;
   final Color color;
@@ -926,41 +827,29 @@ class _SparkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final maxV = values.reduce(math.max);
-    final minV = values.reduce(math.min);
-    final range = (maxV - minV) == 0 ? 1 : maxV - minV;
-    final path = Path();
-    for (var i = 0; i < values.length; i++) {
-      final x = size.width * i / (values.length - 1);
-      final y = size.height - (values[i] - minV) / range * size.height;
-      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    // Long ranges keep the most recent values that still read as columns.
+    final shown = values.length > 16
+        ? values.sublist(values.length - 16)
+        : values;
+    final peak = shown.reduce(math.max);
+    final slot = size.width / shown.length;
+    for (final (i, v) in shown.indexed) {
+      final h = peak <= 0 ? 0.0 : v / peak * size.height;
+      canvas.drawRect(
+        Rect.fromLTWH(
+          i * slot,
+          size.height - math.max(1.5, h),
+          math.max(1.5, slot - 2),
+          math.max(1.5, h),
+        ),
+        Paint()..color = color.withValues(alpha: v <= 0 ? 0.3 : 1),
+      );
     }
-    final fill = Path.from(path)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0.3), color.withValues(alpha: 0)],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
   }
 
   @override
-  bool shouldRepaint(_SparkPainter old) => old.values != values;
+  bool shouldRepaint(_SparkPainter old) =>
+      old.values != values || old.color != color;
 }
 
 /// Kept for older call sites; a compact [KpiCard].
@@ -1003,13 +892,13 @@ class ResponsiveTiles extends StatelessWidget {
   );
 }
 
-/// Circular progress with a gradient stroke and centered label.
+/// Circular progress with a centered label.
 class ProgressRing extends StatelessWidget {
   final double progress; // 0..1 (may exceed 1)
   final double size;
   final double stroke;
   final Widget? center;
-  final List<Color> colors;
+  final Color color;
 
   const ProgressRing({
     super.key,
@@ -1017,7 +906,7 @@ class ProgressRing extends StatelessWidget {
     this.size = 120,
     this.stroke = 12,
     this.center,
-    this.colors = const [AppColors.primary, AppColors.violet, AppColors.cyan],
+    this.color = AppColors.primary,
   });
 
   @override
@@ -1033,7 +922,7 @@ class ProgressRing extends StatelessWidget {
             : const Duration(milliseconds: 500),
         curve: Curves.easeOutCubic,
         builder: (context, v, child) => CustomPaint(
-          painter: _RingPainter(v, stroke, track, colors),
+          painter: _RingPainter(v, stroke, track, color),
           child: Center(child: child),
         ),
         child: center,
@@ -1046,8 +935,8 @@ class _RingPainter extends CustomPainter {
   final double v;
   final double stroke;
   final Color track;
-  final List<Color> colors;
-  _RingPainter(this.v, this.stroke, this.track, this.colors);
+  final Color color;
+  _RingPainter(this.v, this.stroke, this.track, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1070,12 +959,8 @@ class _RingPainter extends CustomPainter {
       2 * math.pi * v,
       false,
       Paint()
-        ..shader = SweepGradient(
-          colors: [...colors, colors.first],
-          transform: const GradientRotation(-math.pi / 2),
-        ).createShader(rect)
+        ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
         ..strokeWidth = stroke,
     );
   }
@@ -1107,7 +992,7 @@ class InfoRow extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 16, color: colors.textSubtle),
+            AppIcon(icon, size: 16, color: colors.textSubtle),
             const SizedBox(width: 10),
           ],
           Expanded(
@@ -1120,11 +1005,12 @@ class InfoRow extends StatelessWidget {
           Flexible(
             child: Text(
               value,
-              style: context.text.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: valueColor,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: context.text.bodyMedium
+                  ?.weight(FontWeight.w600)
+                  .copyWith(
+                    color: valueColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
               textAlign: TextAlign.right,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1174,9 +1060,7 @@ class ShareBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: context.text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: context.text.bodyMedium?.weight(FontWeight.w600),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1201,7 +1085,7 @@ class ShareBar extends StatelessWidget {
             ),
           const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(1),
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: fraction.clamp(0, 1).toDouble()),
               duration: reduceMotion(context)
@@ -1258,9 +1142,9 @@ class SegmentedTabs<T> extends StatelessWidget {
       children: buttons,
     );
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: colors.surfaceAlt,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: colors.border),
       ),
@@ -1293,31 +1177,26 @@ class _Segment extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: selected ? AppColors.brandGradient : null,
+        color: selected ? colors.text : Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.35),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
       ),
       child: Text(
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: context.text.labelMedium?.copyWith(
-          color: selected ? Colors.white : colors.textMuted,
+          color: selected ? colors.surface : colors.textMuted,
         ),
       ),
     );
-    final tappable = InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: child,
+    final tappable = Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: child,
+      ),
     );
     return expand ? Expanded(child: tappable) : tappable;
   }
@@ -1345,7 +1224,7 @@ class PeriodStepper extends StatelessWidget {
     final colors = context.colors;
     return Container(
       decoration: BoxDecoration(
-        color: colors.surfaceAlt,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: colors.border),
       ),
@@ -1356,7 +1235,7 @@ class PeriodStepper extends StatelessWidget {
             tooltip: AppStrings.previous,
             visualDensity: VisualDensity.compact,
             onPressed: onPrevious,
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const AppIcon(Icons.chevron_left_rounded),
           ),
           Flexible(
             child: InkWell(
@@ -1368,7 +1247,7 @@ class PeriodStepper extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (onTapLabel != null) ...[
-                      const Icon(
+                      const AppIcon(
                         Icons.calendar_today_rounded,
                         size: 15,
                         color: AppColors.primary,
@@ -1392,7 +1271,7 @@ class PeriodStepper extends StatelessWidget {
             tooltip: AppStrings.next,
             visualDensity: VisualDensity.compact,
             onPressed: onNext,
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const AppIcon(Icons.chevron_right_rounded),
           ),
           if (onToday != null) ...[
             Container(width: 1, height: 22, color: colors.border),
@@ -1401,10 +1280,13 @@ class PeriodStepper extends StatelessWidget {
                 tooltip: AppStrings.today,
                 visualDensity: VisualDensity.compact,
                 onPressed: onToday,
-                icon: const Icon(Icons.today_rounded, size: 20),
+                icon: const AppIcon(Icons.today_rounded, size: 20),
               )
             else
-              TextButton(onPressed: onToday, child: const Text(AppStrings.today)),
+              TextButton(
+                onPressed: onToday,
+                child: const Text(AppStrings.today),
+              ),
           ],
         ],
       ),
@@ -1433,7 +1315,7 @@ class SearchField extends StatelessWidget {
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: hint,
-          prefixIcon: const Icon(Icons.search_rounded, size: 19),
+          prefixIcon: const AppIcon(Icons.search_rounded, size: 19),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
@@ -1442,15 +1324,15 @@ class SearchField extends StatelessWidget {
   }
 }
 
-/// Primary call-to-action with the brand gradient and a glow.
-class GradientButton extends StatelessWidget {
+/// The one main action of a view: solid green.
+class PrimaryButton extends StatelessWidget {
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
   final bool loading;
   final bool expand;
 
-  const GradientButton({
+  const PrimaryButton({
     super.key,
     required this.label,
     this.icon,
@@ -1461,67 +1343,27 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !loading;
     // Bounded so the label can ellipsize even inside an unbounded Row.
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: expand ? double.infinity : 420),
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 200),
-        opacity: enabled ? 1 : 0.6,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: AppColors.brandGradient,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.4),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-                spreadRadius: -4,
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: enabled ? onPressed : null,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 15,
-                ),
-                child: Row(
-                  mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (loading)
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
-                      )
-                    else if (icon != null)
-                      Icon(icon, size: 18, color: Colors.white),
-                    if (loading || icon != null) const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.labelLarge?.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+      child: FilledButton(
+        onPressed: loading ? null : onPressed,
+        child: Row(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (loading)
+              const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else if (icon != null)
+              AppIcon(icon, size: 18),
+            if (loading || icon != null) const SizedBox(width: 10),
+            Flexible(
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -1558,13 +1400,8 @@ class Skeleton extends StatelessWidget {
     );
     if (reduceMotion(context)) return box;
     return box
-        .animate(onPlay: (c) => c.repeat())
-        .shimmer(
-          duration: 1400.ms,
-          color: context.isDark
-              ? Colors.white.withValues(alpha: 0.06)
-              : Colors.white.withValues(alpha: 0.7),
-        );
+        .animate(onPlay: (c) => c.repeat(reverse: true))
+        .fade(begin: 1, end: 0.45, duration: 900.ms);
   }
 }
 
@@ -1642,20 +1479,15 @@ class EmptyState extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: badge,
+        SizedBox(
+          width: badge * 2,
           height: badge,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [
-                color.withValues(alpha: 0.28),
-                color.withValues(alpha: 0.04),
-              ],
+          child: CustomPaint(
+            painter: _EmptyRibbonPainter(context.colors, color),
+            child: Center(
+              child: AppIcon(icon, size: badge * 0.46, color: colors.text),
             ),
-            border: Border.all(color: color.withValues(alpha: 0.25)),
           ),
-          child: Icon(icon, size: badge * 0.46, color: color),
         ),
         SizedBox(height: compact ? 10 : 18),
         Text(
@@ -1676,6 +1508,35 @@ class EmptyState extends StatelessWidget {
       ],
     );
   }
+}
+
+/// An hour rule with nothing on it, behind the icon of an [EmptyState].
+class _EmptyRibbonPainter extends CustomPainter {
+  final AppColors colors;
+  final Color accent;
+  _EmptyRibbonPainter(this.colors, this.accent);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mid = size.height / 2;
+    final hole = size.height * 0.36;
+    for (var i = 0; i <= 24; i++) {
+      final x = size.width * i / 24;
+      if ((x - size.width / 2).abs() < hole) continue;
+      final h = i % 6 == 0 ? 9.0 : 4.0;
+      canvas.drawLine(
+        Offset(x, mid - h),
+        Offset(x, mid + h),
+        Paint()
+          ..strokeWidth = 1.5
+          ..color = i == 18 ? accent : colors.border,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EmptyRibbonPainter old) =>
+      old.colors != colors || old.accent != accent;
 }
 
 class ErrorState extends StatelessWidget {
@@ -1705,7 +1566,7 @@ class ErrorState extends StatelessWidget {
           ? null
           : FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AppIcon(Icons.refresh_rounded, size: 18),
               label: const Text(AppStrings.tryAgain),
             ),
     );

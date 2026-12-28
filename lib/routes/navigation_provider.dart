@@ -15,15 +15,18 @@ abstract final class NavIndex {
 
 class NavigationProvider extends ChangeNotifier {
   int _selectedIndex = NavIndex.dashboard;
-  bool _isCollapsed = false;
+  DateTime? _day;
   String? _userId;
 
   int get selectedIndex => _selectedIndex;
-  bool get isCollapsed => _isCollapsed;
+
+  /// Day the activity page should open on, or null for its overview.
+  DateTime? get day => _day;
 
   void selectIndex(int index) {
-    if (_selectedIndex != index) {
+    if (_selectedIndex != index || _day != null) {
       _selectedIndex = index;
+      _day = null;
       notifyListeners();
     }
   }
@@ -36,11 +39,14 @@ class NavigationProvider extends ChangeNotifier {
   void onUserChanged(String? userId) {
     if (userId == _userId) return;
     _userId = userId;
+    _day = null;
     _selectedIndex = NavIndex.dashboard;
   }
 
-  void toggleSidebar() {
-    _isCollapsed = !_isCollapsed;
+  /// Opens the activity page on one day.
+  void openDay(DateTime day) {
+    _selectedIndex = NavIndex.activity;
+    _day = DateTime(day.year, day.month, day.day);
     notifyListeners();
   }
 }

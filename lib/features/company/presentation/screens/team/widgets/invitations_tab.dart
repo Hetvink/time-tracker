@@ -5,7 +5,6 @@ import '../../../../../auth/data/models/user_role.dart';
 import '../../../../data/models/company_invitation.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class InvitationsTab extends StatefulWidget {
   final List<CompanyInvitation> invitations;
   final Future<void> Function() onRefresh;
@@ -53,7 +52,7 @@ class InvitationsTabState extends State<InvitationsTab> {
             'Invite people by e-mail. They join by opening the link and signing in.',
         action: widget.onInvite == null
             ? null
-            : GradientButton(
+            : PrimaryButton(
                 label: AppStrings.inviteMembers,
                 icon: Icons.person_add_alt_1_rounded,
                 onPressed: widget.onInvite,
@@ -200,9 +199,7 @@ class InvitationRow extends StatelessWidget {
                   children: [
                     Text(
                       inv.email,
-                      style: context.text.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: context.text.bodyMedium?.weight(FontWeight.w600),
                     ),
                     StatusPill(label: label, color: color),
                     if (inv.role == UserRole.admin)
@@ -226,13 +223,16 @@ class InvitationRow extends StatelessWidget {
             IconButton(
               tooltip: AppStrings.copyInviteLink,
               onPressed: onCopy,
-              icon: const Icon(Icons.link_rounded),
+              icon: const AppIcon(Icons.link_rounded),
             ),
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_horiz_rounded),
+              icon: const AppIcon(Icons.more_horiz_rounded),
               onSelected: (v) => v == 'resend' ? onResend() : onRevoke(),
               itemBuilder: (_) => const [
-                PopupMenuItem(value: 'resend', child: Text(AppStrings.resendEMail)),
+                PopupMenuItem(
+                  value: 'resend',
+                  child: Text(AppStrings.resendEMail),
+                ),
                 PopupMenuItem(
                   value: 'revoke',
                   child: Text(
@@ -243,7 +243,10 @@ class InvitationRow extends StatelessWidget {
               ],
             ),
           ] else if (inv.status != InvitationStatus.accepted)
-            TextButton(onPressed: onResend, child: const Text(AppStrings.inviteAgain)),
+            TextButton(
+              onPressed: onResend,
+              child: const Text(AppStrings.inviteAgain),
+            ),
         ],
       ),
     );

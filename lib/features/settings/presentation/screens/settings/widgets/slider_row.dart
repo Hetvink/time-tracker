@@ -35,9 +35,7 @@ class SliderRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: context.text.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: context.text.bodyLarge?.weight(FontWeight.w600),
                 ),
               ),
               Container(
@@ -46,8 +44,8 @@ class SliderRow extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  gradient: AppColors.brandGradient,
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   label,

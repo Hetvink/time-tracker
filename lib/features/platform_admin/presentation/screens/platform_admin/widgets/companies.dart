@@ -10,7 +10,6 @@ import 'company_row.dart';
 import '../platform_admin_page.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class Companies extends StatelessWidget {
   final List<CompanyOverview> companies;
   final Future<void> Function() onRefresh;
@@ -119,7 +118,7 @@ class Companies extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        avatar: Icon(
+                        avatar: AppIcon(
                           Icons.circle,
                           size: 10,
                           color: companyStatusColor(s),

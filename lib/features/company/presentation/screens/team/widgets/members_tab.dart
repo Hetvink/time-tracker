@@ -8,7 +8,6 @@ import 'member_row.dart';
 import 'member_list_controller.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class MembersTab extends StatelessWidget {
   final List<TeamMember> members;
   final Future<void> Function() onRefresh;
@@ -69,7 +68,7 @@ class MembersTab extends StatelessWidget {
                   PopupMenuItem(value: s, child: Text(l)),
               ],
               child: Chip(
-                avatar: const Icon(Icons.sort_rounded, size: 16),
+                avatar: const AppIcon(Icons.sort_rounded, size: 16),
                 label: Text(
                   'Sort: ${switch (c.sort) {
                     Sort.name => 'Name',
@@ -126,7 +125,7 @@ class MembersTab extends StatelessWidget {
             ? 'Invite your team to start tracking.'
             : 'Try a different search or filter.',
         action: members.isEmpty && onInvite != null
-            ? GradientButton(
+            ? PrimaryButton(
                 label: AppStrings.inviteMembers,
                 icon: Icons.person_add_alt_1_rounded,
                 onPressed: onInvite,

@@ -29,9 +29,7 @@ class SwitchRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: context.text.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: context.text.bodyLarge?.weight(FontWeight.w600),
                 ),
                 Text(subtitle, style: context.text.bodySmall),
                 ?trailing,

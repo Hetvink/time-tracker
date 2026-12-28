@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:time_trak/core/widgets/ui_kit.dart';
 import 'package:time_trak/features/insights/data/insights.dart';
+import 'package:time_trak/features/insights/presentation/day_spans.dart';
+import 'package:time_trak/features/workspace/workspace_prefs.dart';
 
-import 'hero_chip.dart';
-import 'glow_ring.dart';
-
+/// Today on the 24-hour dial, next to the facts of the day.
 class HomeHero extends StatelessWidget {
   final Insights? insights;
   final Duration goal;
@@ -13,202 +14,194 @@ class HomeHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Only the hero ticks each second while a session is live.
-    return Ticking(active: insights?.liveSession != null, builder: _buildHero);
+    return Ticking(active: insights?.isWorkingNow ?? false, builder: _build);
   }
 
-  Widget _buildHero(BuildContext context) {
+  Widget _build(BuildContext context) {
     final i = insights;
-    final today = DateUtils.dateOnly(DateTime.now());
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
+    final workspace = context.watch<WorkspacePrefs>();
     final live = i?.liveSession;
-    final onBreak = live?.onBreak ?? false;
+    final stale = live?.isStale ?? false;
+    final onBreak = !stale && (live?.onBreak ?? false);
+    final running = live != null && !stale && !onBreak;
 
     // Today's work, advanced live while a session runs.
+    final sinceLoad = i == null ? Duration.zero : now.difference(i.computedAt);
     var worked = i?.daily[today] ?? Duration.zero;
-    if (live != null && !onBreak) {
-      worked += DateTime.now().difference(i!.computedAt);
-    }
-    final progress = goal.inSeconds == 0
-        ? 0.0
-        : worked.inSeconds / goal.inSeconds;
-    final remaining = goal - worked;
+    if (running) worked += sinceLoad;
 
-    final (statusLabel, statusColor, statusDetail) = switch ((live, onBreak)) {
-      (null, _) => (
-        'Not tracking',
+    final day = i?.sliceDay(today);
+    final sessions = day?.sessionsInRange ?? const <SessionInfo>[];
+    final firstIn = sessions.isEmpty
+        ? null
+        : sessions.last.start.isBefore(today)
+        ? today
+        : sessions.last.start;
+    var breaks = day?.breakTotal ?? Duration.zero;
+    if (onBreak) breaks += sinceLoad;
+    final remaining = goal - worked;
+    final streak = i?.streakOver(workspace.workdays) ?? 0;
+    final expected = goal > Duration.zero && workspace.isWorkday(today);
+
+    final (status, detail, color) = switch (live) {
+      null when worked > Duration.zero => (
+        'Finished for now',
+        'Last session ended at ${formatTime(sessions.first.end)}.',
         AppColors.idle,
-        'Start the desktop tracker to record time.',
       ),
-      (_, true) => (
+      null => (
+        'Not tracking',
+        'Check in from the desktop app to start your day.',
+        AppColors.idle,
+      ),
+      _ when stale => (
+        'Tracker is offline',
+        'Last heard from at ${formatTime(live.end)}. Time after that is not counted yet.',
+        AppColors.danger,
+      ),
+      _ when onBreak => (
         'On a break',
+        'Since ${formatTime(live.breaks.last.start)}.',
         AppColors.warning,
-        'Break since ${formatTime(live!.breaks.last.start)}',
       ),
       _ => (
-        'Working now',
-        AppColors.success,
-        'Session started at ${formatTime(live!.start)}',
+        'Working',
+        'This session started at ${formatTime(live.start)}.',
+        AppColors.primary,
       ),
     };
 
-    final ring = ProgressRing(
-      progress: progress,
-      size: context.isPhone ? 132 : 164,
-      stroke: 14,
-      center: Column(
+    final spans = [
+      if (i != null) ...daySpans(i, today),
+      if (live != null && !stale && i != null)
+        DaySpan(
+          i.computedAt,
+          now,
+          onBreak ? AppColors.warning : AppColors.primary,
+        ),
+    ];
+
+    final dial = StationDial(
+      day: today,
+      spans: spans,
+      size: context.isPhone ? 270 : 316,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Text('Worked today', style: context.text.bodySmall),
           Text(
-            '${(progress * 100).clamp(0, 999).round()}%',
-            style: context.text.headlineLarge?.copyWith(color: Colors.white),
+            i == null ? '–:––' : _clock(worked),
+            style: AppTheme.figures(
+              size: context.isPhone ? 54 : 64,
+              color: context.colors.text,
+            ),
           ),
           Text(
-            'of ${formatHm(goal)}',
-            style: context.text.bodySmall?.copyWith(color: Colors.white70),
+            goal == Duration.zero
+                ? ''
+                : '${(worked.inSeconds / goal.inSeconds * 100).round()}% of ${formatHm(goal)}',
+            style: context.text.bodySmall,
           ),
         ],
       ),
     );
 
+    final facts = <(String, String)>[
+      ('First in', formatTime(firstIn)),
+      ('Breaks', formatHm(breaks)),
+      if (expected)
+        remaining <= Duration.zero
+            ? ('Daily goal', 'Reached')
+            : running
+            ? ('Goal reached at', formatTime(now.add(remaining)))
+            : ('Left to goal', formatHm(remaining)),
+      ('Streak', streak == 1 ? '1 day' : '$streak days'),
+    ];
+
     final info = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (live != null)
-                PulseDot(color: statusColor)
-              else
-                Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Icon(
-                    Icons.pause_circle_filled_rounded,
-                    size: 14,
-                    color: Colors.white.withValues(alpha: 0.8),
-                  ),
-                ),
-              const SizedBox(width: 4),
-              Text(
-                statusLabel,
-                style: context.text.labelMedium?.copyWith(color: Colors.white),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Worked today',
-          style: context.text.bodyMedium?.copyWith(color: Colors.white70),
-        ),
-        const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            i == null ? '--:--:--' : formatClock(worked),
-            style: context.text.displayLarge?.copyWith(
-              color: Colors.white,
-              fontSize: context.isPhone ? 40 : 54,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          statusDetail,
-          style: context.text.bodyMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.85),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Row(
           children: [
-            HeroChip(
-              icon: Icons.flag_rounded,
-              label: remaining > Duration.zero
-                  ? '${formatHm(remaining)} to goal'
-                  : 'Goal reached 🎉',
+            if (running || onBreak)
+              PulseDot(color: color, size: 11)
+            else
+              Container(
+                width: 11,
+                height: 11,
+                margin: const EdgeInsets.all(6),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                status,
+                style: context.text.displayLarge?.copyWith(
+                  fontSize: context.isPhone ? 34 : 44,
+                ),
+              ),
             ),
-            if (i != null)
-              HeroChip(
-                icon: Icons.coffee_rounded,
-                label:
-                    '${formatHm(Insights(from: today, to: today.add(const Duration(days: 1)), sessions: i.sessions, activities: const [], computedAt: i.computedAt).breakTotal)} breaks',
-              ),
-            if (i != null && i.streak > 0)
-              HeroChip(
-                icon: Icons.local_fire_department_rounded,
-                label: '${i.streak}-day streak',
-              ),
           ],
         ),
+        const SizedBox(height: 4),
+        Text(
+          i == null ? 'Loading your day…' : detail,
+          style: context.text.bodyLarge?.copyWith(
+            color: context.colors.textMuted,
+          ),
+        ),
+        const SizedBox(height: 18),
+        for (final (label, value) in facts) ...[
+          Divider(height: 1, color: context.colors.border),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: context.text.bodyLarge?.copyWith(
+                      color: context.colors.textMuted,
+                    ),
+                  ),
+                ),
+                Text(
+                  i == null ? '–' : value,
+                  style: AppTheme.figures(size: 24, color: context.colors.text),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
 
-    return TiltCard(
-      maxTilt: 0.05,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFF0891B2)],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.35),
-              blurRadius: 40,
-              offset: const Offset(0, 18),
-              spreadRadius: -12,
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            // Decorative rings
-            const Positioned(right: -60, top: -60, child: GlowRing(size: 240)),
-            const Positioned(
-              left: -40,
-              bottom: -80,
-              child: GlowRing(size: 200),
-            ),
-            Padding(
-              padding: EdgeInsets.all(context.isPhone ? 20 : 32),
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  if (c.maxWidth < 560) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        info,
-                        const SizedBox(height: 20),
-                        Center(child: ring),
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: info),
-                      const SizedBox(width: 24),
-                      ring,
-                    ],
-                  );
-                },
+    return SurfaceCard(
+      padding: EdgeInsets.all(context.isPhone ? 18 : 32),
+      child: LayoutBuilder(
+        builder: (context, c) => c.maxWidth < 680
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(child: dial),
+                  const SizedBox(height: 20),
+                  info,
+                ],
+              )
+            : Row(
+                children: [
+                  dial,
+                  SizedBox(width: c.maxWidth < 900 ? 36 : 64),
+                  Expanded(child: info),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
+
+  static String _clock(Duration d) =>
+      '${d.inHours}:${d.inMinutes.remainder(60).toString().padLeft(2, '0')}';
 }

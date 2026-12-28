@@ -8,7 +8,6 @@ import 'company_avatar.dart';
 import '../platform_admin_page.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class Overview extends StatelessWidget {
   final PlatformStats stats;
   final List<CompanyOverview> companies;
@@ -47,12 +46,6 @@ class Overview extends StatelessWidget {
     final items = <Widget>[
       if (s.companiesPending > 0)
         SurfaceCard(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.warning.withValues(alpha: 0.18),
-              AppColors.warning.withValues(alpha: 0.04),
-            ],
-          ),
           onTap: onShowRequests,
           child: Row(
             children: [
@@ -77,7 +70,7 @@ class Overview extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_rounded),
+              const AppIcon(Icons.arrow_forward_rounded),
             ],
           ),
         ),
@@ -107,7 +100,7 @@ class Overview extends StatelessWidget {
             numeric: s.usersTotal.toDouble(),
             format: (v) => '${v.round()}',
             icon: Icons.people_alt_rounded,
-            color: AppColors.violet,
+            color: AppColors.primary,
             caption: '${s.usersWithoutCompany} without a company',
           ),
           KpiCard(
@@ -185,7 +178,7 @@ class Overview extends StatelessWidget {
                   label: AppStrings.usersInACompany,
                   trailing: '$assigned / ${s.usersTotal}',
                   fraction: s.usersTotal == 0 ? 0 : assigned / s.usersTotal,
-                  color: AppColors.violet,
+                  color: AppColors.primary,
                 ),
               ],
             ),
@@ -206,7 +199,7 @@ class Overview extends StatelessWidget {
               : HoursBarChart(
                   height: 260,
                   labelEvery: 1,
-                  color: AppColors.violet,
+                  color: AppColors.primary,
                   axisLabel: (v) => '${v.round()}',
                   onTap: (i) => onOpen(bySize[i]),
                   data: [
@@ -270,9 +263,7 @@ class Overview extends StatelessWidget {
                   leading: CompanyAvatar(name: c.company.name),
                   title: Text(
                     c.company.name,
-                    style: context.text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: context.text.bodyMedium?.weight(FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${formatRelative(c.company.createdAt)} · ${c.creatorName ?? c.creatorEmail ?? ''}',

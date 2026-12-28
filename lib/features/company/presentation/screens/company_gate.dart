@@ -9,7 +9,6 @@ import '../providers/company_provider.dart';
 import 'onboarding/onboarding_page.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 /// Sits between sign-in and the main app. Shows onboarding for users without
 /// a company and a notice for deactivated users or suspended companies;
 /// otherwise renders [child].
@@ -35,7 +34,7 @@ class CompanyGate extends StatelessWidget {
       title: title,
       message: message,
       actions: [
-        GradientButton(
+        PrimaryButton(
           label: primaryLabel,
           icon: Icons.refresh_rounded,
           loading: company.isLoading,
@@ -43,7 +42,7 @@ class CompanyGate extends StatelessWidget {
         ),
         OutlinedButton.icon(
           onPressed: context.read<AuthProvider>().signOut,
-          icon: const Icon(Icons.logout_rounded, size: 18),
+          icon: const AppIcon(Icons.logout_rounded, size: 18),
           label: const Text(AppStrings.signOut),
         ),
       ],

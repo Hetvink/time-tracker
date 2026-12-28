@@ -29,7 +29,7 @@ class DangerRow extends StatelessWidget {
       ),
       subtitle: Text(subtitle),
       onTap: onTap,
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const AppIcon(Icons.chevron_right_rounded),
     );
   }
 }

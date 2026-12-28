@@ -7,7 +7,6 @@ import '../../../providers/company_provider.dart';
 import '../../../widgets/company_details_form.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class RegisterCompanyCard extends StatelessWidget {
   final bool expanded;
   final CompanyDetails? initial;
@@ -25,7 +24,8 @@ class RegisterCompanyCard extends StatelessWidget {
     final provider = context.read<CompanyProvider>();
     return AppCard(
       title: initial == null ? 'Register your company' : 'Submit a new request',
-      subtitle: AppStrings.afterApprovalYouBecomeTheCompanyAdminAndCanInviteYourTeam,
+      subtitle:
+          AppStrings.afterApprovalYouBecomeTheCompanyAdminAndCanInviteYourTeam,
       icon: Icons.add_business_rounded,
       child: AnimatedSize(
         duration: const Duration(milliseconds: 300),
@@ -50,7 +50,7 @@ class RegisterCompanyCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: onExpand,
-                  icon: const Icon(Icons.add_rounded, size: 18),
+                  icon: const AppIcon(Icons.add_rounded, size: 18),
                   label: const Text(AppStrings.startRegistration),
                 ),
               ),

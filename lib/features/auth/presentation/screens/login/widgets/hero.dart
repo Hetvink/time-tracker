@@ -1,129 +1,88 @@
 import 'package:flutter/material.dart';
+
+import 'package:time_trak/core/widgets/charts.dart';
 import 'package:time_trak/core/widgets/ui_kit.dart';
 
+/// Left half of the sign-in screen: a running station clock and an example
+/// of what a tracked day looks like.
 class LoginHero extends StatelessWidget {
   const LoginHero({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    const features = [
-      (
-        Icons.bolt_rounded,
-        'Automatic tracking',
-        'The desktop app records work, breaks and apps — no timers to start.',
-      ),
-      (
-        Icons.insights_rounded,
-        'Deep insights',
-        'Daily, weekly and monthly analytics with app-level detail.',
-      ),
-      (
-        Icons.groups_rounded,
-        'Built for teams',
-        'Live team status, reports and invitations for admins.',
-      ),
-      (
-        Icons.devices_rounded,
-        'Everywhere',
-        'Web, tablet and phone — your timesheet always in reach.',
-      ),
-    ];
+    final big = context.screenWidth > 1240;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(64, 40, 32, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                const BrandMark(size: 48),
-                const SizedBox(width: 14),
-                Text('Time Trak', style: context.text.headlineMedium),
-              ],
-            ),
-            const SizedBox(height: 48),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ShaderMask(
-                        shaderCallback: (r) =>
-                            AppColors.auroraGradient.createShader(r),
-                        child: Text(
-                          'Own every\nhour of work.',
-                          style: context.text.displayLarge?.copyWith(
-                            color: Colors.white,
-                            fontSize: context.screenWidth > 1300 ? 60 : 48,
-                            height: 1.05,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 460),
-                        child: Text(
-                          'Effortless time tracking for you and your team — with timelines, timesheets and analytics that actually make sense.',
-                          style: context.text.bodyLarge?.copyWith(
-                            color: colors.textMuted,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+        padding: const EdgeInsets.fromLTRB(72, 40, 48, 40),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StationClock(size: big ? 220 : 180),
+              const SizedBox(height: 36),
+              Text(
+                'Your working day,\nkept on time.',
+                style: context.text.displayLarge?.copyWith(
+                  fontSize: big ? 56 : 46,
+                  height: 1.04,
                 ),
-                const Floating(distance: 16, child: SpinningCube(size: 110)),
-              ],
-            ),
-            const SizedBox(height: 36),
-            Wrap(
-              spacing: 14,
-              runSpacing: 14,
-              children: [
-                for (final (i, (icon, title, text)) in features.indexed)
-                  SizedBox(
-                    width: 260,
-                    child: TiltCard(
-                      child: GlassCard(
-                        padding: const EdgeInsets.all(16),
-                        radius: AppRadius.lg,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            IconBadge(
-                              icon: icon,
-                              color: AppColors.chartAt(i),
-                              size: 36,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(title, style: context.text.titleSmall),
-                                  const SizedBox(height: 2),
-                                  Text(text, style: context.text.bodySmall),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 40),
-            Text(
-              '© ${DateTime.now().year} Time Trak',
-              style: context.text.bodySmall,
-            ),
-          ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Time Trak records when you start, pause and finish on your '
+                'computer, and turns it into a timesheet you can trust.',
+                style: context.text.bodyLarge?.copyWith(
+                  color: context.colors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 32),
+              const _SampleDay(),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _SampleDay extends StatelessWidget {
+  const _SampleDay();
+
+  @override
+  Widget build(BuildContext context) {
+    final day = DateTime(2000);
+    DateTime at(int h, int m) => DateTime(2000, 1, 1, h, m);
+    return Semantics(
+      label: 'Example day: working from 8:40 to 17:20 with two breaks',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DayRibbon(
+            day: day,
+            fromHour: 7,
+            toHour: 19,
+            height: 26,
+            spans: [
+              DaySpan(at(8, 40), at(10, 30), AppColors.primary),
+              DaySpan(at(10, 30), at(10, 45), AppColors.warning),
+              DaySpan(at(10, 45), at(12, 30), AppColors.primary),
+              DaySpan(at(12, 30), at(13, 15), AppColors.warning),
+              DaySpan(at(13, 15), at(17, 20), AppColors.primary),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const RibbonAxis(fromHour: 7, toHour: 19),
+          const SizedBox(height: 8),
+          const Wrap(
+            spacing: 18,
+            children: [
+              LegendDot(color: AppColors.primary, label: 'Working'),
+              LegendDot(color: AppColors.warning, label: 'Break'),
+            ],
+          ),
+        ],
       ),
     );
   }

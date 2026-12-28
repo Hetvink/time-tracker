@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:time_trak/core/widgets/resume_screen.dart';
+import 'package:time_trak/features/focus/focus_timer.dart';
+import 'package:time_trak/features/workspace/workspace_prefs.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -46,7 +49,6 @@ import 'core/widgets/splash.dart';
 import 'core/widgets/ui_kit.dart';
 import 'routes/app_shell.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
-
 
 void _log(String message) {
   try {
@@ -255,6 +257,13 @@ Future<void> main() async {
                 TimelineProvider(TimeSheetProvider(repository: repository)),
           ),
 
+          ChangeNotifierProvider(create: (_) => FocusTimer()),
+          ChangeNotifierProxyProvider<AuthProvider, WorkspacePrefs>(
+            create: (_) => WorkspacePrefs(),
+            update: (_, auth, workspace) =>
+                workspace!
+                  ..onUserChanged(auth.isAuthenticated ? auth.userId : null),
+          ),
           ChangeNotifierProvider(create: (_) => TimerProvider()),
         ],
         child: const DesktopApp(),
@@ -287,7 +296,7 @@ class InitializationErrorApp extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                const AppIcon(Icons.error_outline, size: 64, color: Colors.red),
                 const SizedBox(height: 16),
                 const Text(
                   'Failed to Initialize Application',
@@ -323,7 +332,7 @@ class InitializationErrorApp extends StatelessWidget {
                   children: [
                     ElevatedButton.icon(
                       onPressed: () => exit(1),
-                      icon: const Icon(Icons.exit_to_app),
+                      icon: const AppIcon(Icons.exit_to_app),
                       label: const Text(AppStrings.quit),
                     ),
                     const SizedBox(width: 16),
@@ -335,7 +344,7 @@ class InitializationErrorApp extends StatelessWidget {
                         // For now just exit which is safe.
                         exit(0);
                       },
-                      icon: const Icon(Icons.refresh),
+                      icon: const AppIcon(Icons.refresh),
                       label: const Text(AppStrings.restart),
                     ),
                   ],
@@ -651,7 +660,10 @@ class _DesktopAppState extends State<DesktopApp>
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: context.watch<ThemeController>().mode,
-      builder: context.read<ThemeController>().applyMotion,
+      builder: (context, child) => context.read<ThemeController>().applyMotion(
+        context,
+        ResumeScreen(child: child ?? const SizedBox.shrink()),
+      ),
       themeAnimationDuration: const Duration(milliseconds: 350),
       home: const AuthGate(),
     );

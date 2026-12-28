@@ -1,10 +1,12 @@
 // Browser preview of the UI with demo data — no Supabase needed.
 //   flutter run -d chrome -t test/support/ui_preview_main.dart
 // then add ?screen=home|activity|timesheet|team|platform|member|settings|
-// tracker|onboarding and &theme=light|dark to the URL.
+// tracker|onboarding|login|splash|resume and &theme=light|dark to the URL.
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:time_trak/core/widgets/splash.dart';
 import 'package:time_trak/core/widgets/ui_kit.dart';
+import 'package:time_trak/features/auth/presentation/screens/login/login_page.dart';
 import 'package:time_trak/features/admin/presentation/screens/member_profile_page.dart';
 import 'package:time_trak/features/company/data/models/company.dart';
 import 'package:time_trak/features/company/presentation/screens/onboarding/onboarding_page.dart';
@@ -49,6 +51,12 @@ Future<void> main() async {
     ),
     'tracker' => fakeShell(const DesktopDashboardPage()),
     'onboarding' => const OnboardingPage(),
+    'login' => const LoginPage(),
+    'splash' => const AppSplash(),
+    'resume' => const BrandScreen(
+      title: 'Welcome back',
+      detail: 'Monday, 28 December',
+    ),
     _ => fakeShell(const HomePage()),
   };
   runApp(
@@ -56,6 +64,8 @@ Future<void> main() async {
       page: page,
       prefs: prefs,
       theme: theme,
+      signedIn: q['screen'] != 'login',
+      empty: q['empty'] == '1',
       ctx: q['screen'] == 'onboarding' ? fakeContext(withCompany: false) : null,
     ),
   );

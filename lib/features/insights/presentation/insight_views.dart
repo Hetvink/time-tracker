@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../../core/utils/csv_export.dart';
 import '../../../core/widgets/ui_kit.dart';
+import '../../auth/presentation/providers/auth_provider.dart';
+import '../../workspace/workspace_prefs.dart';
 import '../data/insights.dart';
 import '../data/insights_repository.dart';
+import 'day_extras.dart';
 import 'insight_cards.dart';
 import 'insights_controllers.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
-
 
 /// Tabbed analytics for one user: Overview · Day · Month · Apps.
 /// Used by "My activity" and by the admin member profile.
@@ -23,7 +25,9 @@ class InsightsTabs extends StatelessWidget {
 
   /// Rendered above the tab bar (e.g. a profile header).
   final Widget? header;
-  final int initialTab;
+
+  /// Opens on the Day tab showing this day.
+  final DateTime? initialDay;
 
   const InsightsTabs({
     super.key,
@@ -31,7 +35,7 @@ class InsightsTabs extends StatelessWidget {
     required this.userName,
     this.goal = const Duration(hours: 8),
     this.header,
-    this.initialTab = 0,
+    this.initialDay,
   });
 
   @override
@@ -40,13 +44,21 @@ class InsightsTabs extends StatelessWidget {
     return MultiProvider(
       key: ValueKey(userId),
       providers: [
+        Provider.value(
+          value: InsightsScope(
+            isSelf: userId == context.read<AuthProvider>().userId,
+          ),
+        ),
         ChangeNotifierProvider(
           create: (_) =>
               RangeInsightsController(repository: repo, userId: userId),
         ),
         ChangeNotifierProvider(
-          create: (_) =>
-              DayInsightsController(repository: repo, userId: userId),
+          create: (_) => DayInsightsController(
+            repository: repo,
+            userId: userId,
+            day: initialDay,
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) =>
@@ -59,7 +71,7 @@ class InsightsTabs extends StatelessWidget {
       ],
       child: DefaultTabController(
         length: 4,
-        initialIndex: initialTab,
+        initialIndex: initialDay == null ? 0 : 1,
         child: Builder(
           builder: (context) {
             // Jump to the Day tab showing [d].
@@ -79,30 +91,10 @@ class InsightsTabs extends StatelessWidget {
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
                     tabs: [
-                      Tab(
-                        icon: Icon(Icons.insights_rounded, size: 18),
-                        text: 'Overview',
-                        iconMargin: EdgeInsets.zero,
-                        height: 56,
-                      ),
-                      Tab(
-                        icon: Icon(Icons.today_rounded, size: 18),
-                        text: 'Day',
-                        iconMargin: EdgeInsets.zero,
-                        height: 56,
-                      ),
-                      Tab(
-                        icon: Icon(Icons.calendar_month_rounded, size: 18),
-                        text: 'Month',
-                        iconMargin: EdgeInsets.zero,
-                        height: 56,
-                      ),
-                      Tab(
-                        icon: Icon(Icons.apps_rounded, size: 18),
-                        text: 'Apps',
-                        iconMargin: EdgeInsets.zero,
-                        height: 56,
-                      ),
+                      Tab(text: 'Overview'),
+                      Tab(text: 'Day'),
+                      Tab(text: 'Month'),
+                      Tab(text: 'Apps'),
                     ],
                   ),
                 ),
@@ -177,9 +169,8 @@ class _InsightScroll extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(gutter, 20, gutter, gutter + 32),
         itemCount: body.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 18),
-        itemBuilder: (context, i) => ContentWidth(
-          child: i == 0 ? toolbar : (data != null ? body[i - 1] : body[i - 1]),
-        ),
+        itemBuilder: (context, i) =>
+            ContentWidth(child: i == 0 ? toolbar : body[i - 1]),
       ),
     );
   }
@@ -235,7 +226,7 @@ Widget _refreshButton(InsightsController c) => IconButton(
           height: 18,
           child: CircularProgressIndicator(strokeWidth: 2),
         )
-      : const Icon(Icons.refresh_rounded),
+      : const AppIcon(Icons.refresh_rounded),
 );
 
 // -----------------------------------------------------------------------------
@@ -269,7 +260,7 @@ class RangeInsightsView extends StatelessWidget {
         [_refreshButton(c)],
       ),
       children: (i) => [
-        InsightKpis(insights: i, goal: goal),
+        InsightKpis(insights: i, goal: goal, previous: c.previous),
         DailyTrendCard(
           insights: i,
           goal: goal,
@@ -330,11 +321,22 @@ class DayInsightsView extends StatelessWidget {
             onToday: c.isToday ? null : c.today,
           ),
         ],
-        [_refreshButton(c)],
+        [
+          OutlinedButton.icon(
+            onPressed: c.data == null
+                ? null
+                : () => copyDaySummary(context, c.data!, day),
+            icon: const AppIcon(Icons.copy_rounded, size: 18),
+            label: const Text('Copy summary'),
+          ),
+          _refreshButton(c),
+        ],
       ),
       children: (i) => [
         InsightKpis(insights: i, goal: goal, singleDay: true),
         DayTimelineCard(insights: i, day: day),
+        if (context.read<InsightsScope>().isSelf)
+          DayNoteCard(key: ValueKey(day), day: day),
         SplitPanes(
           primaryFlex: 1,
           secondaryFlex: 1,
@@ -438,7 +440,7 @@ class MonthInsightsView extends StatelessWidget {
             onPressed: data == null
                 ? null
                 : () => _export(context, month, data),
-            icon: const Icon(Icons.download_rounded, size: 18),
+            icon: const AppIcon(Icons.download_rounded, size: 18),
             label: const Text(AppStrings.exportCsv),
           ),
           _refreshButton(c),
@@ -488,12 +490,12 @@ Future<DateTime?> showMonthPicker(
           children: [
             IconButton(
               onPressed: () => year.value--,
-              icon: const Icon(Icons.chevron_left_rounded),
+              icon: const AppIcon(Icons.chevron_left_rounded),
             ),
             Expanded(child: Text('$y', textAlign: TextAlign.center)),
             IconButton(
               onPressed: y >= now.year ? null : () => year.value++,
-              icon: const Icon(Icons.chevron_right_rounded),
+              icon: const AppIcon(Icons.chevron_right_rounded),
             ),
           ],
         ),
@@ -586,23 +588,24 @@ class AppsInsightsView extends StatelessWidget {
                 numeric: i.apps.length.toDouble(),
                 format: (v) => '${v.round()}',
                 icon: Icons.category_rounded,
-                color: AppColors.cyan,
+                color: AppColors.primary,
               ),
               KpiCard(
                 label: AppStrings.appSwitches,
                 numeric: i.activities.length.toDouble(),
                 format: (v) => '${v.round()}',
                 icon: Icons.swap_horiz_rounded,
-                color: AppColors.violet,
+                color: AppColors.primary,
               ),
               KpiCard(
                 label: AppStrings.focusTop3,
                 value: '${(i.focusScore * 100).round()}%',
                 icon: Icons.center_focus_strong_rounded,
-                color: AppColors.success,
+                color: AppColors.primary,
               ),
             ],
           ),
+          AppBalanceCard(insights: i),
           AppUsageCard(insights: i, limit: 8, title: AppStrings.shareOfTime),
           AppCard(
             title: AppStrings.appsAndWindows,
@@ -659,6 +662,9 @@ class _AppTile extends StatelessWidget {
               usage.name.toLowerCase().contains(filter),
         )
         .toList();
+    final workspace = context.watch<WorkspacePrefs>();
+    // Ratings are personal, so they only appear on one's own report.
+    final canRate = context.read<InsightsScope>().isSelf;
     final share = total.inSeconds == 0
         ? 0.0
         : usage.total.inSeconds / total.inSeconds;
@@ -681,6 +687,18 @@ class _AppTile extends StatelessWidget {
         trailing: Text(formatHm(usage.total), style: context.text.titleSmall),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         children: [
+          if (canRate)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SegmentedTabs<AppKind>(
+                  items: [for (final k in AppKind.values) (k, k.label)],
+                  value: workspace.kindOf(usage.name),
+                  onChanged: (k) => workspace.rateApp(usage.name, k),
+                ),
+              ),
+            ),
           for (final w in windows.take(30))
             ShareBar(
               label: w.key,

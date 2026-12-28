@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:time_trak/core/constants/app_env.dart';
-import 'package:time_trak/core/widgets/ui_kit.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
+import 'package:time_trak/core/widgets/ui_kit.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-
+/// Shown until the first session arrives.
 class GetStartedCard extends StatelessWidget {
   const GetStartedCard({super.key});
 
@@ -12,14 +12,8 @@ class GetStartedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = AppEnv.desktopDownloadUrl;
     return SurfaceCard(
-      gradient: LinearGradient(
-        colors: [
-          AppColors.primary.withValues(alpha: 0.14),
-          AppColors.cyan.withValues(alpha: 0.08),
-        ],
-      ),
       child: Wrap(
-        spacing: 20,
+        spacing: 24,
         runSpacing: 16,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -29,17 +23,17 @@ class GetStartedCard extends StatelessWidget {
             size: 52,
           ),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+            constraints: const BoxConstraints(maxWidth: 560),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Start tracking with the desktop app',
+                  'Install the desktop app to start tracking',
                   style: context.text.titleLarge,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Time is recorded by the Time Trak app for macOS and Windows. Install it, sign in with the same account, and your hours show up here automatically.',
+                  'Time is recorded on your Mac or Windows computer. Sign in there with this account and your hours appear here.',
                   style: context.text.bodyMedium?.copyWith(
                     color: context.colors.textMuted,
                   ),
@@ -48,7 +42,7 @@ class GetStartedCard extends StatelessWidget {
             ),
           ),
           if (url != null)
-            GradientButton(
+            PrimaryButton(
               label: AppStrings.downloadTracker,
               icon: Icons.download_rounded,
               onPressed: () => launchUrl(Uri.parse(url)),

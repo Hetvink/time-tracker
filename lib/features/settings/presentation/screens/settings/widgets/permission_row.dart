@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:time_trak/core/widgets/ui_kit.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class PermissionRow extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -34,9 +33,7 @@ class PermissionRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: context.text.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: context.text.bodyLarge?.weight(FontWeight.w600),
                     ),
                     Text(subtitle, style: context.text.bodySmall),
                   ],
@@ -58,12 +55,12 @@ class PermissionRow extends StatelessWidget {
               children: [
                 FilledButton.icon(
                   onPressed: onOpen,
-                  icon: const Icon(Icons.settings_rounded, size: 16),
+                  icon: const AppIcon(Icons.settings_rounded, size: 16),
                   label: const Text(AppStrings.openSystemSettings),
                 ),
                 TextButton.icon(
                   onPressed: onCheck,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  icon: const AppIcon(Icons.refresh_rounded, size: 16),
                   label: const Text(AppStrings.checkAgain),
                 ),
               ],

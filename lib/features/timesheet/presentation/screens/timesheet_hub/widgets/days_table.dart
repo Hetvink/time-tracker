@@ -3,17 +3,45 @@ import 'package:time_trak/features/insights/data/insights.dart'
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:time_trak/core/widgets/ui_kit.dart';
+import 'package:time_trak/features/insights/presentation/day_spans.dart';
 import 'package:time_trak/features/timesheet/data/models/daily_timesheet.dart';
 
 import 'date_badge.dart';
 import 'goal_bar.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class DaysTable extends StatelessWidget {
   final List<DailyTimeSheet> days;
   final Duration goal;
   const DaysTable({super.key, required this.days, required this.goal});
+
+  static List<DaySpan> _spans(DailyTimeSheet d) => [
+    for (final s in d.sessions)
+      DaySpan(
+        s.checkInTime,
+        s.checkOutTime ?? DateTime.now(),
+        AppColors.primary,
+      ),
+    // Drawn after the sessions, so they sit on top of them.
+    for (final s in d.sessions)
+      for (final b in s.breaks)
+        DaySpan(b.startTime, b.endTime ?? DateTime.now(), AppColors.warning),
+  ];
+
+  /// First check-in to last check-out.
+  static String _hours(DailyTimeSheet d) {
+    if (d.sessions.isEmpty) return 'No sessions';
+    final byStart = [...d.sessions]
+      ..sort((a, b) => a.checkInTime.compareTo(b.checkInTime));
+    final end = byStart.last.checkOutTime;
+    return '${formatTime(byStart.first.checkInTime)} to '
+        '${end == null ? 'now' : formatTime(end)}';
+  }
+
+  Widget _ribbon(DailyTimeSheet d, int from, int to) => Tooltip(
+    message: _hours(d),
+    child: DayRibbon(day: d.date, spans: _spans(d), fromHour: from, toHour: to),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +52,7 @@ class DaysTable extends StatelessWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final today = DateUtils.dateOnly(DateTime.now());
+    final (from, to) = hourWindow([for (final d in days) (d.date, _spans(d))]);
 
     return AppCard(
       title: AppStrings.dailyBreakdown,
@@ -38,7 +67,10 @@ class DaysTable extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(flex: 3, child: Text('Date', style: head)),
-                  Expanded(flex: 5, child: Text('Sessions', style: head)),
+                  Expanded(
+                    flex: 5,
+                    child: RibbonAxis(fromHour: from, toHour: to),
+                  ),
                   Expanded(
                     flex: 2,
                     child: Text(
@@ -95,21 +127,18 @@ class DaysTable extends StatelessWidget {
                               children: [
                                 Text(
                                   formatHm(d.totalWorkTime),
-                                  style: num?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
-                                  ),
+                                  style: num?.weight(FontWeight.w600),
                                 ),
                                 Text(
-                                  '${d.sessions.length} sessions · ${formatHm(d.totalBreakTime)} breaks',
+                                  '${_hours(d)} · ${formatHm(d.totalBreakTime)} breaks',
                                   style: context.text.bodySmall,
                                 ),
                                 const SizedBox(height: 6),
-                                GoalBar(worked: d.totalWorkTime, goal: goal),
+                                _ribbon(d, from, to),
                               ],
                             ),
                           ),
-                          Icon(
+                          AppIcon(
                             Icons.chevron_right_rounded,
                             color: colors.textSubtle,
                           ),
@@ -133,28 +162,7 @@ class DaysTable extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Expanded(
-                            flex: 5,
-                            child: Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final s in d.sessions.take(4))
-                                  StatusPill(
-                                    label:
-                                        '${formatTime(s.checkInTime)}–${s.checkOutTime == null ? 'now' : formatTime(s.checkOutTime)}',
-                                    color: s.isClosed
-                                        ? AppColors.primary
-                                        : AppColors.success,
-                                  ),
-                                if (d.sessions.length > 4)
-                                  StatusPill(
-                                    label: '+${d.sessions.length - 4}',
-                                    color: colors.textMuted,
-                                  ),
-                              ],
-                            ),
-                          ),
+                          Expanded(flex: 5, child: _ribbon(d, from, to)),
                           Expanded(
                             flex: 2,
                             child: Text(
@@ -167,7 +175,7 @@ class DaysTable extends StatelessWidget {
                             flex: 2,
                             child: Text(
                               formatHm(d.totalWorkTime),
-                              style: num?.copyWith(fontWeight: FontWeight.w700),
+                              style: num?.weight(FontWeight.w600),
                               textAlign: TextAlign.right,
                             ),
                           ),

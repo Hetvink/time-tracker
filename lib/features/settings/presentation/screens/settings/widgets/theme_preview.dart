@@ -10,38 +10,34 @@ class ThemePreview extends StatelessWidget {
     Widget pane(AppColors c) => Container(
       color: c.background,
       padding: const EdgeInsets.all(6),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 14,
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-          const SizedBox(width: 5),
+          Container(height: 11, color: const Color(0xFF161A18)),
+          const SizedBox(height: 5),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 12,
-                  decoration: BoxDecoration(
-                    gradient: AppColors.brandGradient,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      borderRadius: BorderRadius.circular(3),
-                      border: Border.all(color: c.border),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+              decoration: BoxDecoration(
+                color: c.surface,
+                border: Border.all(color: c.border),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final (lead, length) in [(1, 6), (2, 4), (1, 5)])
+                    Row(
+                      children: [
+                        Spacer(flex: lead),
+                        Expanded(
+                          flex: length,
+                          child: Container(height: 5, color: AppColors.primary),
+                        ),
+                        Spacer(flex: 9 - lead - length),
+                      ],
                     ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -50,7 +46,7 @@ class ThemePreview extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.sm),
       child: SizedBox(
-        height: 70,
+        height: 78,
         child: switch (mode) {
           ThemeMode.light => pane(AppColors.light),
           ThemeMode.dark => pane(AppColors.dark),

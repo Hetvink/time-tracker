@@ -5,7 +5,6 @@ import '../../../../../../core/widgets/ui_kit.dart';
 import '../../../../data/models/team_member.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class Leaderboard extends StatelessWidget {
   final List<TeamMember> members;
   final ValueChanged<TeamMember> onOpen;

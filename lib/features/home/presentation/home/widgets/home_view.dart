@@ -18,7 +18,6 @@ import 'platform_snapshot_card.dart';
 import 'get_started_card.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
@@ -39,20 +38,18 @@ class HomeView extends StatelessWidget {
 
     return AppPage(
       eyebrow: DateFormat('EEEE, d MMMM').format(DateTime.now()),
-      title:
-          '${greeting()}${name.isEmpty ? '' : ', ${name.split(' ').first}'} 👋',
-      subtitle: AppStrings.hereIsHowYourDayIsGoing,
+      title: '${greeting()}${name.isEmpty ? '' : ', ${name.split(' ').first}'}',
       onRefresh: c.refresh,
       actions: [
         IconButton(
           tooltip: AppStrings.refresh,
           onPressed: c.isLoading ? null : c.refresh,
-          icon: const Icon(Icons.refresh_rounded),
+          icon: const AppIcon(Icons.refresh_rounded),
         ),
-        FilledButton.icon(
+        OutlinedButton.icon(
           onPressed: () =>
               context.read<NavigationProvider>().selectIndex(NavIndex.activity),
-          icon: const Icon(Icons.insights_rounded, size: 18),
+          icon: const AppIcon(Icons.insights_rounded, size: 18),
           label: const Text(AppStrings.fullAnalytics),
         ),
       ],
@@ -61,8 +58,8 @@ class HomeView extends StatelessWidget {
           ErrorState(error: c.error, onRetry: c.refresh)
         else ...[
           HomeHero(insights: i, goal: goal),
-          KpiRow(insights: i, goal: goal, loading: loading),
           if (i != null && i.sessions.isEmpty) const GetStartedCard(),
+          KpiRow(insights: i, goal: goal, loading: loading),
           if (i != null) ...[
             SplitPanes(
               primary: WeekCard(insights: i, goal: goal),
@@ -72,7 +69,10 @@ class HomeView extends StatelessWidget {
             if (company.isSuperAdmin)
               PlatformSnapshotCard(stats: c.platformStats),
             SplitPanes(
-              primary: AppUsageCard(insights: _today(i), title: AppStrings.appsToday),
+              primary: AppUsageCard(
+                insights: _today(i),
+                title: AppStrings.appsToday,
+              ),
               secondary: SessionsCard(
                 insights: i,
                 limit: 5,
@@ -86,16 +86,8 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  static Insights _today(Insights i) {
-    final today = DateUtils.dateOnly(DateTime.now());
-    return Insights(
-      from: today,
-      to: today.add(const Duration(days: 1)),
-      sessions: i.sessions,
-      activities: i.activities,
-      computedAt: i.computedAt,
-    );
-  }
+  static Insights _today(Insights i) =>
+      i.sliceDay(DateUtils.dateOnly(DateTime.now()));
 }
 
 // -----------------------------------------------------------------------------

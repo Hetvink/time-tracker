@@ -7,7 +7,6 @@ import 'company_avatar.dart';
 import '../platform_admin_page.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class RequestCard extends StatelessWidget {
   final CompanyOverview overview;
   final VoidCallback onApprove;
@@ -33,8 +32,7 @@ class RequestCard extends StatelessWidget {
         ? const SizedBox.shrink()
         : InfoRow(icon: icon, label: label, value: value);
 
-    return TiltCard(
-      maxTilt: 0.04,
+    return PressCard(
       child: SurfaceCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,13 +50,14 @@ class RequestCard extends StatelessWidget {
                         'Submitted ${formatRelative(c.createdAt)}',
                         style: context.text.bodySmall,
                       ),
+                      const SizedBox(height: 8),
+                      StatusPill(
+                        label: c.status.label,
+                        color: companyStatusColor(c.status),
+                        dot: pending,
+                      ),
                     ],
                   ),
-                ),
-                StatusPill(
-                  label: c.status.label,
-                  color: companyStatusColor(c.status),
-                  dot: pending,
                 ),
               ],
             ),
@@ -104,10 +103,10 @@ class RequestCard extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.danger,
                         ),
-                        icon: const Icon(Icons.close_rounded, size: 18),
+                        icon: const AppIcon(Icons.close_rounded, size: 18),
                         label: const Text(AppStrings.reject),
                       ),
-                      GradientButton(
+                      PrimaryButton(
                         label: AppStrings.approve,
                         icon: Icons.check_rounded,
                         onPressed: onApprove,
@@ -119,7 +118,7 @@ class RequestCard extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.danger,
                         ),
-                        icon: const Icon(
+                        icon: const AppIcon(
                           Icons.delete_outline_rounded,
                           size: 18,
                         ),

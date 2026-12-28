@@ -6,7 +6,6 @@ import '../providers/history_page_provider.dart';
 import '../widgets/daily_timesheet_table.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class FullHistoryPage extends StatelessWidget {
   const FullHistoryPage({super.key});
 

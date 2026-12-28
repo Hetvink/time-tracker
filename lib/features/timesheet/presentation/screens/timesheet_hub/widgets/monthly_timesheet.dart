@@ -13,7 +13,6 @@ import 'summary.dart';
 import 'days_table.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class MonthlyTimesheet extends StatelessWidget {
   const MonthlyTimesheet({super.key});
 
@@ -97,13 +96,13 @@ class MonthlyTimesheet extends StatelessWidget {
                 onPressed: days == null || days.isEmpty
                     ? null
                     : () => _export(context, month, days),
-                icon: const Icon(Icons.download_rounded, size: 18),
+                icon: const AppIcon(Icons.download_rounded, size: 18),
                 label: const Text(AppStrings.exportCsv),
               ),
               IconButton(
                 tooltip: AppStrings.refresh,
                 onPressed: c.isLoading ? null : c.refresh,
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(Icons.refresh_rounded),
               ),
             ],
           ),

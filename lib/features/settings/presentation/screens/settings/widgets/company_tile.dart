@@ -4,7 +4,6 @@ import 'package:time_trak/core/widgets/ui_kit.dart';
 import 'package:time_trak/features/company/presentation/providers/company_provider.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class CompanyTile extends StatelessWidget {
   const CompanyTile({super.key});
 
@@ -23,7 +22,7 @@ class CompanyTile extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       leading: const IconBadge(
         icon: Icons.business_rounded,
-        color: AppColors.violet,
+        color: AppColors.primary,
         size: 38,
       ),
       title: Text(company?.name ?? 'No company'),

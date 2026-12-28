@@ -9,7 +9,6 @@ import 'widgets/calendar_grid.dart';
 import 'widgets/monthly_timesheet.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 /// Official monthly timesheet (stored session totals) plus the hour-by-hour
 /// calendar grid.
 class TimesheetHubPage extends StatelessWidget {
@@ -31,9 +30,9 @@ class TimesheetHubPage extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, 8),
                 child: const PageHeader(
-                  eyebrow: 'Records',
                   title: AppStrings.timesheet,
-                  subtitle: AppStrings.yourOfficialMonthlyHoursDayByDayReadyToExport,
+                  subtitle:
+                      AppStrings.yourOfficialMonthlyHoursDayByDayReadyToExport,
                 ),
               ),
               Padding(

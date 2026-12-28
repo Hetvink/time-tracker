@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:time_trak/core/widgets/resume_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -39,10 +40,11 @@ import '../features/admin/presentation/providers/impersonation_provider.dart';
 import '../features/settings/presentation/providers/preferences_service.dart';
 import '../features/settings/presentation/providers/settings_provider.dart';
 import '../features/settings/presentation/screens/settings/settings_page.dart';
+import '../features/focus/focus_timer.dart';
+import '../features/workspace/workspace_prefs.dart';
 import '../routes/app_shell.dart';
 import '../routes/navigation_provider.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
-
 
 /// The reporting portal shared by the web and mobile builds: personal
 /// dashboard, activity and timesheets, the company Team area, and the
@@ -142,6 +144,13 @@ void runPortalApp({
             TimeSheetProvider(repository: webAttendanceRepo),
           ),
         ),
+        ChangeNotifierProvider(create: (_) => FocusTimer()),
+        ChangeNotifierProxyProvider<AuthProvider, WorkspacePrefs>(
+          create: (_) => WorkspacePrefs(),
+          update: (_, auth, workspace) =>
+              workspace!
+                ..onUserChanged(auth.isAuthenticated ? auth.userId : null),
+        ),
         ChangeNotifierProvider(create: (_) => TimerProvider()),
         ChangeNotifierProvider(create: (_) => ImpersonationProvider()),
       ],
@@ -162,7 +171,10 @@ class PortalApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: context.watch<ThemeController>().mode,
-      builder: context.read<ThemeController>().applyMotion,
+      builder: (context, child) => context.read<ThemeController>().applyMotion(
+        context,
+        ResumeScreen(child: child ?? const SizedBox.shrink()),
+      ),
       themeAnimationDuration: const Duration(milliseconds: 350),
       home: AuthGate(onClearOAuthError: onClearOAuthError),
     );
@@ -234,7 +246,7 @@ class _OAuthErrorScreen extends StatelessWidget {
       title: title,
       message: message,
       actions: [
-        GradientButton(
+        PrimaryButton(
           label: AppStrings.backToSignIn,
           icon: Icons.arrow_back_rounded,
           onPressed: () {

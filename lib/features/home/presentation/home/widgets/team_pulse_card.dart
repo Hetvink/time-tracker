@@ -5,7 +5,6 @@ import 'package:time_trak/routes/navigation_provider.dart';
 import 'package:time_trak/features/company/data/models/team_member.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class TeamPulseCard extends StatelessWidget {
   /// Null while loading.
   final List<TeamMember>? members;
@@ -33,7 +32,7 @@ class TeamPulseCard extends StatelessWidget {
             TextButton.icon(
               onPressed: () =>
                   context.read<NavigationProvider>().selectIndex(NavIndex.team),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              icon: const AppIcon(Icons.arrow_forward_rounded, size: 16),
               label: const Text(AppStrings.openTeam),
             ),
           ],
@@ -81,14 +80,14 @@ class TeamPulseCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    for (final (n, m) in top.take(3).indexed)
+                    for (final m in top.take(3))
                       ShareBar(
-                        label: '${['🥇', '🥈', '🥉'][n]}  ${m.displayName}',
+                        label: m.displayName,
                         trailing: formatHm(m.today),
                         fraction: top.first.today.inSeconds == 0
                             ? 0
                             : m.today.inSeconds / top.first.today.inSeconds,
-                        color: AppColors.chartAt(n),
+                        color: AppColors.primary,
                       ),
                   ],
                 ),

@@ -5,7 +5,6 @@ import 'package:time_trak/features/auth/presentation/providers/auth_provider.dar
 import 'package:time_trak/features/company/presentation/providers/company_provider.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class ProfileCard extends StatefulWidget {
   const ProfileCard({super.key});
 
@@ -54,13 +53,10 @@ class ProfileCardState extends State<ProfileCard> {
         ? 'Company admin'
         : 'Member';
 
-    final avatar = Container(
-      padding: const EdgeInsets.all(3),
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: AppColors.auroraGradient,
-      ),
-      child: UserAvatar(name: display, imageUrl: user?.avatarUrl, radius: 36),
+    final avatar = UserAvatar(
+      name: display,
+      imageUrl: user?.avatarUrl,
+      radius: 36,
     );
     final form = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,7 +65,7 @@ class ProfileCardState extends State<ProfileCard> {
           controller: _name,
           decoration: const InputDecoration(
             labelText: 'Display name',
-            prefixIcon: Icon(Icons.person_outline_rounded),
+            prefixIcon: AppIcon(Icons.person_outline_rounded),
           ),
           onSubmitted: (_) => _save(),
         ),
@@ -87,7 +83,7 @@ class ProfileCardState extends State<ProfileCard> {
             if (company.company != null)
               StatusPill(
                 label: company.company!.name,
-                color: AppColors.cyan,
+                color: AppColors.primary,
                 icon: Icons.business_rounded,
               ),
             if (user?.createdAt != null)
@@ -102,7 +98,7 @@ class ProfileCardState extends State<ProfileCard> {
           alignment: Alignment.centerRight,
           child: ListenableBuilder(
             listenable: _submit,
-            builder: (context, _) => GradientButton(
+            builder: (context, _) => PrimaryButton(
               label: AppStrings.save,
               icon: Icons.check_rounded,
               loading: _submit.isBusy,
@@ -118,7 +114,7 @@ class ProfileCardState extends State<ProfileCard> {
         : Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TiltCard(child: avatar),
+              avatar,
               const SizedBox(width: 20),
               Expanded(child: form),
             ],

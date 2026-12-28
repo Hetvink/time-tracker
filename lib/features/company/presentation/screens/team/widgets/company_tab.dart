@@ -8,7 +8,6 @@ import '../../../providers/team_controller.dart';
 import '../../../widgets/company_details_form.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class CompanyTab extends StatelessWidget {
   final bool platformView;
   const CompanyTab({super.key, required this.platformView});
@@ -71,7 +70,10 @@ class CompanyTab extends StatelessWidget {
                   label: AppStrings.workspaceId,
                   value: company.slug.isEmpty ? company.id : company.slug,
                 ),
-                InfoRow(label: AppStrings.created, value: formatDate(company.createdAt)),
+                InfoRow(
+                  label: AppStrings.created,
+                  value: formatDate(company.createdAt),
+                ),
                 if (company.reviewedAt != null)
                   InfoRow(
                     label: AppStrings.approved,
@@ -116,7 +118,7 @@ class CompanyTab extends StatelessWidget {
                       foregroundColor: AppColors.danger,
                       side: const BorderSide(color: AppColors.danger),
                     ),
-                    icon: const Icon(Icons.logout_rounded, size: 18),
+                    icon: const AppIcon(Icons.logout_rounded, size: 18),
                     label: const Text(AppStrings.leaveCompany),
                     onPressed: () => _leave(context, company),
                   ),

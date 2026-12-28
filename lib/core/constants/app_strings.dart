@@ -270,7 +270,7 @@ class AppStrings {
   static const String waiting = 'Waiting';
   static const String weekdayRhythm = 'Weekday rhythm';
   static const String whereYourTimeGoesByDayMonthAndApp =
-      'Where your time goes — by day, month and app.';
+      'Where your time goes by day, month and app.';
   static const String withSleep = 'With Sleep';
   static const String withoutSleep = 'Without Sleep';
   static const String workHabits = 'Work habits';

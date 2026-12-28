@@ -7,7 +7,6 @@ import 'package:time_trak/features/company/data/models/company.dart';
 import 'mini.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class PlatformSnapshotCard extends StatelessWidget {
   /// Null while loading.
   final PlatformStats? stats;
@@ -26,7 +25,7 @@ class PlatformSnapshotCard extends StatelessWidget {
               onPressed: () => context.read<NavigationProvider>().selectIndex(
                 NavIndex.platformAdmin,
               ),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              icon: const AppIcon(Icons.arrow_forward_rounded, size: 16),
               label: const Text(AppStrings.openConsole),
             ),
           ],
@@ -49,7 +48,7 @@ class PlatformSnapshotCard extends StatelessWidget {
                     Mini(
                       label: AppStrings.users,
                       value: '${s.usersTotal}',
-                      color: AppColors.violet,
+                      color: AppColors.primary,
                     ),
                     Mini(
                       label: AppStrings.workingNow,

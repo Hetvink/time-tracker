@@ -4,7 +4,6 @@ import '../../../../core/state/submit_controller.dart';
 import '../../data/models/company.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 const _companySizes = ['1-10', '11-50', '51-200', '201-1000', '1000+'];
 
 /// Company name / website / industry / … form.

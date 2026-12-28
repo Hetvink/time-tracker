@@ -8,7 +8,6 @@ import '../../data/models/attendance_state.dart';
 import '../providers/attendance_provider.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 /// Desktop tracker home: live session control, today's progress and totals.
 class DesktopDashboardPage extends StatelessWidget {
   const DesktopDashboardPage({super.key});
@@ -18,14 +17,14 @@ class DesktopDashboardPage extends StatelessWidget {
     final provider = context.watch<AttendanceProvider>();
     return AppPage(
       eyebrow: DateFormat('EEEE, d MMMM').format(DateTime.now()),
-      title: '${greeting()} 👋',
+      title: '${greeting()}',
       subtitle: AppStrings.yourTimeIsTrackedAutomaticallyWhileYouWork,
       onRefresh: provider.refresh,
       actions: [
         IconButton(
           tooltip: AppStrings.refresh,
           onPressed: provider.refresh,
-          icon: const Icon(Icons.refresh_rounded),
+          icon: const AppIcon(Icons.refresh_rounded),
         ),
       ],
       children: [
@@ -55,14 +54,14 @@ class DesktopDashboardPage extends StatelessWidget {
               label: DateFormat('MMMM').format(DateTime.now()),
               duration: provider.monthClosedDuration,
               icon: Icons.calendar_month_rounded,
-              color: AppColors.cyan,
+              color: AppColors.primary,
             ),
             KpiCard(
               label: AppStrings.sessionsAllTime,
               numeric: provider.totalSessionsCount.toDouble(),
               format: (v) => '${v.round()}',
               icon: Icons.layers_rounded,
-              color: AppColors.violet,
+              color: AppColors.primary,
               caption: '${formatHm(provider.allTimeClosedDuration)} tracked',
             ),
           ],
@@ -80,141 +79,112 @@ class _SessionPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = provider.state;
     final status = state.status;
-    final (label, color, gradient) = switch (status) {
-      AttendanceStatus.checkedIn => (
-        'Working',
-        AppColors.success,
-        const [Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFF0891B2)],
-      ),
-      AttendanceStatus.onBreak => (
-        'On a break',
-        AppColors.warning,
-        const [Color(0xFFB45309), Color(0xFFD97706), Color(0xFF7C3AED)],
-      ),
-      AttendanceStatus.checkedOut => (
-        'Checked out',
-        AppColors.idle,
-        const [Color(0xFF334155), Color(0xFF475569), Color(0xFF1E293B)],
-      ),
+    final (label, color) = switch (status) {
+      AttendanceStatus.checkedIn => ('Working', AppColors.success),
+      AttendanceStatus.onBreak => ('On a break', AppColors.warning),
+      AttendanceStatus.checkedOut => ('Checked out', AppColors.idle),
     };
     final running = status != AttendanceStatus.checkedOut;
 
-    return TiltCard(
-      maxTilt: 0.04,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 500),
-        padding: EdgeInsets.all(context.isPhone ? 18 : 28),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: gradient,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: gradient.first.withValues(alpha: 0.45),
-              blurRadius: 40,
-              offset: const Offset(0, 18),
-              spreadRadius: -12,
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (running)
-                        PulseDot(color: color)
-                      else
-                        const SizedBox(width: 8, height: 22),
-                      const SizedBox(width: 4),
-                      Text(
-                        label,
-                        style: context.text.labelLarge?.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                if (state.checkInTime != null && running)
-                  Flexible(
-                    child: Text(
-                      'Since ${formatTime(state.checkInTime)}',
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 28),
-            Ticking(
-              active: running,
-              builder: (context) => Column(
-                children: [
-                  FlipClock(
-                    duration: running ? state.totalWorkTime : Duration.zero,
-                    digitSize: 58,
-                  ),
-                  if (status == AttendanceStatus.onBreak) ...[
-                    const SizedBox(height: 12),
+    // The departure board: dark in both themes, edged in the status colour.
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      padding: EdgeInsets.all(context.isPhone ? 18 : 28),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161A18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: color, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (running)
+                      PulseDot(color: color)
+                    else
+                      const SizedBox(width: 8, height: 22),
+                    const SizedBox(width: 4),
                     Text(
-                      'Break ${formatClock(state.currentBreakDuration)}',
-                      style: context.text.titleMedium?.copyWith(
+                      label,
+                      style: context.text.labelLarge?.copyWith(
                         color: Colors.white,
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: 28),
-            Row(
+              const SizedBox(width: 12),
+              if (state.checkInTime != null && running)
+                Expanded(
+                  child: Text(
+                    'Since ${formatTime(state.checkInTime)}',
+                    textAlign: TextAlign.right,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          Ticking(
+            active: running,
+            builder: (context) => Column(
               children: [
-                Expanded(
-                  child: _ActionButton(
-                    icon: status == AttendanceStatus.onBreak
-                        ? Icons.play_arrow_rounded
-                        : Icons.coffee_rounded,
-                    label: status == AttendanceStatus.onBreak
-                        ? 'End break'
-                        : 'Take a break',
-                    onPressed: running
-                        ? () => status == AttendanceStatus.onBreak
-                              ? provider.breakOut()
-                              : provider.breakIn()
-                        : null,
-                  ),
+                FlipClock(
+                  duration: running ? state.totalWorkTime : Duration.zero,
+                  digitSize: 58,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ActionButton(
-                    icon: running ? Icons.logout_rounded : Icons.login_rounded,
-                    label: running ? 'Check out' : 'Check in',
-                    filled: true,
-                    onPressed: () => running
-                        ? provider.checkOut(EventSource.manualUser)
-                        : provider.checkIn(EventSource.manualUser),
+                if (status == AttendanceStatus.onBreak) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Break ${formatClock(state.currentBreakDuration)}',
+                    style: context.text.titleMedium?.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 28),
+          Row(
+            children: [
+              Expanded(
+                child: _ActionButton(
+                  icon: status == AttendanceStatus.onBreak
+                      ? Icons.play_arrow_rounded
+                      : Icons.coffee_rounded,
+                  label: status == AttendanceStatus.onBreak
+                      ? 'End break'
+                      : 'Take a break',
+                  onPressed: running
+                      ? () => status == AttendanceStatus.onBreak
+                            ? provider.breakOut()
+                            : provider.breakIn()
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _ActionButton(
+                  icon: running ? Icons.logout_rounded : Icons.login_rounded,
+                  label: running ? 'Check out' : 'Check in',
+                  filled: true,
+                  onPressed: () => running
+                      ? provider.checkOut(EventSource.manualUser)
+                      : provider.checkIn(EventSource.manualUser),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -250,10 +220,10 @@ class _ActionButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
+                AppIcon(
                   icon,
                   size: 20,
-                  color: filled ? const Color(0xFF312E81) : Colors.white,
+                  color: filled ? const Color(0xFF161A18) : Colors.white,
                 ),
                 const SizedBox(width: 8),
                 Flexible(
@@ -262,7 +232,7 @@ class _ActionButton extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.labelLarge?.copyWith(
-                      color: filled ? const Color(0xFF312E81) : Colors.white,
+                      color: filled ? const Color(0xFF161A18) : Colors.white,
                     ),
                   ),
                 ),
@@ -318,9 +288,16 @@ class _TodayPanel extends StatelessWidget {
             label: AppStrings.remaining,
             value: remaining > Duration.zero
                 ? formatHm(remaining)
-                : 'Goal reached 🎉',
+                : 'Goal reached',
             valueColor: remaining > Duration.zero ? null : AppColors.success,
           ),
+          if (remaining > Duration.zero &&
+              provider.state.status == AttendanceStatus.checkedIn)
+            InfoRow(
+              icon: Icons.schedule_rounded,
+              label: 'Goal reached at',
+              value: formatTime(DateTime.now().add(remaining)),
+            ),
           InfoRow(
             icon: Icons.coffee_rounded,
             label: AppStrings.breaks,

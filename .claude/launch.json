@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ui-preview",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "5123", "-t", "test/support/ui_preview_main.dart"],
+      "port": 5123
+    },
+    {
+      "name": "web-app",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "5124", "-t", "lib/main_web.dart", "--dart-define-from-file=.env"],
+      "port": 5124
+    }
+  ]
+}

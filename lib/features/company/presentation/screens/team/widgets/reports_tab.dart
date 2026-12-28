@@ -13,7 +13,6 @@ import '../../../../data/repository/company_repository.dart';
 import '../team_page.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class MemberMonthRow {
   final TeamMember member;
   final Insights insights;
@@ -236,7 +235,7 @@ class ReportsTabState extends State<ReportsTab> {
           ),
           OutlinedButton.icon(
             onPressed: sorted.isEmpty ? null : () => _exportSummary(sorted),
-            icon: const Icon(Icons.download_rounded, size: 18),
+            icon: const AppIcon(Icons.download_rounded, size: 18),
             label: const Text(AppStrings.exportSummary),
           ),
         ],
@@ -256,7 +255,7 @@ class ReportsTabState extends State<ReportsTab> {
             label: AppStrings.averagePerMember,
             duration: tracked == 0 ? Duration.zero : total ~/ tracked,
             icon: Icons.person_rounded,
-            color: AppColors.cyan,
+            color: AppColors.primary,
             caption: '$tracked of ${sorted.length} tracked',
           ),
           KpiCard(
@@ -291,9 +290,7 @@ class ReportsTabState extends State<ReportsTab> {
                       SizedBox(
                         width: 30,
                         child: Text(
-                          i < 3 && _value(m) > Duration.zero
-                              ? ['🥇', '🥈', '🥉'][i]
-                              : '${i + 1}',
+                          '${i + 1}',
                           style: context.text.titleSmall,
                           textAlign: TextAlign.center,
                         ),
@@ -332,7 +329,7 @@ class ReportsTabState extends State<ReportsTab> {
           if (_detail != null)
             TextButton.icon(
               onPressed: _exportDetail,
-              icon: const Icon(Icons.download_rounded, size: 16),
+              icon: const AppIcon(Icons.download_rounded, size: 16),
               label: const Text(AppStrings.csv),
             ),
         ],
@@ -359,7 +356,7 @@ class ReportsTabState extends State<ReportsTab> {
                       style: context.text.bodySmall,
                     ),
                   ] else
-                    GradientButton(
+                    PrimaryButton(
                       label: AppStrings.buildReport,
                       icon: Icons.auto_graph_rounded,
                       onPressed: widget.members.isEmpty ? null : _loadDetail,

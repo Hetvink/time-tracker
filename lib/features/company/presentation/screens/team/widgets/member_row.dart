@@ -5,7 +5,6 @@ import '../../../../../admin/presentation/screens/member_profile_page.dart';
 import '../../../../data/models/team_member.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class MemberRow extends StatefulWidget {
   final TeamMember member;
   final VoidCallback onOpen;
@@ -75,8 +74,8 @@ class MemberRowState extends State<MemberRow> {
                               Flexible(
                                 child: Text(
                                   m.displayName,
-                                  style: context.text.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
+                                  style: context.text.bodyMedium?.weight(
+                                    FontWeight.w600,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -187,7 +186,7 @@ class MemberCard extends StatelessWidget {
         ],
       ),
     );
-    return TiltCard(
+    return PressCard(
       onTap: onOpen,
       child: SurfaceCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 6, 14),

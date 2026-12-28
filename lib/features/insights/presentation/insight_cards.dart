@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/ui_kit.dart';
+import '../../workspace/workspace_prefs.dart';
 import '../data/insights.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
-
 
 /// Cards that render an [Insights] object. Shared by the personal pages and
 /// the admin member profile.
@@ -20,11 +21,15 @@ class InsightKpis extends StatelessWidget {
   final Duration goal;
   final bool singleDay;
 
+  /// The equally long period before this one, for comparison.
+  final Insights? previous;
+
   const InsightKpis({
     super.key,
     required this.insights,
     this.goal = const Duration(hours: 8),
     this.singleDay = false,
+    this.previous,
   });
 
   @override
@@ -32,6 +37,12 @@ class InsightKpis extends StatelessWidget {
     final i = insights;
     final (start, end) = i.averageStartEnd;
     final spark = i.dailyHours;
+    final streak = i.streakOver(context.watch<WorkspacePrefs>().workdays);
+    double? change(Duration Function(Insights i) f) {
+      final before = previous == null ? 0 : f(previous!).inSeconds;
+      return before == 0 ? null : f(i).inSeconds / before - 1;
+    }
+
     return AdaptiveGrid(
       phoneMinItemWidth: 150,
       minItemWidth: 200,
@@ -46,22 +57,24 @@ class InsightKpis extends StatelessWidget {
               ? '${(i.total.inSeconds / (goal.inSeconds == 0 ? 1 : goal.inSeconds) * 100).round()}% of ${formatHm(goal)} goal'
               : '${i.activeDays} active of ${i.dayCount} days',
           spark: singleDay ? null : spark,
+          delta: change((i) => i.total),
         ),
         KpiCard.duration(
           label: singleDay ? 'Breaks' : 'Avg per active day',
           duration: singleDay ? i.breakTotal : i.averagePerActiveDay,
           icon: singleDay ? Icons.coffee_rounded : Icons.speed_rounded,
-          color: singleDay ? AppColors.warning : AppColors.cyan,
+          color: singleDay ? AppColors.warning : AppColors.primary,
           caption: singleDay
               ? '${i.sessionsInRange.fold(0, (a, s) => a + s.breaks.length)} breaks taken'
               : 'Goal ${formatHm(goal)} per day',
+          delta: singleDay ? null : change((i) => i.averagePerActiveDay),
         ),
         KpiCard(
           label: AppStrings.sessions,
           numeric: i.sessionCount.toDouble(),
           format: (v) => v.round().toString(),
           icon: Icons.layers_rounded,
-          color: AppColors.violet,
+          color: AppColors.primary,
           caption: 'Longest ${formatHm(i.longestSession)}',
         ),
         KpiCard(
@@ -71,7 +84,7 @@ class InsightKpis extends StatelessWidget {
           color: AppColors.success,
           caption: singleDay
               ? (i.isWorkingNow ? 'Still working' : 'Day complete')
-              : '${i.streak} day streak',
+              : '$streak day streak',
         ),
       ],
     );
@@ -104,15 +117,8 @@ class DailyTrendCard extends StatelessWidget {
       title: title,
       subtitle: best == null
           ? 'No tracked time yet'
-          : 'Best: ${DateFormat('EEE d MMM').format(best.key)} · ${formatHm(best.value)}',
+          : 'Best: ${DateFormat('EEE d MMM').format(best.key)} · ${formatHm(best.value)}${goal > Duration.zero ? '. Dashed line: ${formatHm(goal)} goal' : ''}',
       icon: Icons.bar_chart_rounded,
-      actions: [
-        if (goal > Duration.zero)
-          const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: LegendDot(color: AppColors.success, label: AppStrings.goal),
-          ),
-      ],
       child: HoursBarChart(
         goal: goal.inMinutes / 60,
         onTap: onDayTap == null ? null : (i) => onDayTap!(entries[i].key),
@@ -156,7 +162,7 @@ class HourlyCard extends StatelessWidget {
       icon: Icons.schedule_rounded,
       child: HoursBarChart(
         height: 180,
-        color: AppColors.cyan,
+        color: AppColors.primary,
         axisLabel: (v) => '${v.round()}m',
         labelEvery: 3,
         data: [
@@ -193,7 +199,6 @@ class WeekdayCard extends StatelessWidget {
       icon: Icons.view_week_rounded,
       child: HoursBarChart(
         height: 180,
-        color: AppColors.violet,
         data: [
           for (var i = 0; i < 7; i++)
             BarDatum(
@@ -421,9 +426,7 @@ class _SessionTile extends StatelessWidget {
             Flexible(
               child: Text(
                 '${DateFormat('EEE d MMM').format(s.start)} · ${formatTime(s.start)} – ${s.isOpen ? 'now' : formatTime(s.end)}${sameDay ? '' : ' (+1)'}',
-                style: context.text.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: context.text.bodyMedium?.weight(FontWeight.w600),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -561,14 +564,23 @@ class DayTimelineCard extends StatelessWidget {
                   spacing: 16,
                   runSpacing: 8,
                   children: [
-                    LegendDot(color: AppColors.primary, label: AppStrings.working),
-                    LegendDot(color: AppColors.warning, label: AppStrings.breakText),
+                    LegendDot(
+                      color: AppColors.primary,
+                      label: AppStrings.working,
+                    ),
+                    LegendDot(
+                      color: AppColors.warning,
+                      label: AppStrings.breakText,
+                    ),
                     LegendDot(
                       color: AppColors.pink,
                       label: AppStrings.workedWhileAsleep,
                     ),
-                    LegendDot(color: AppColors.cyan, label: AppStrings.appsThinLane),
-                    LegendDot(color: AppColors.danger, label: AppStrings.now),
+                    LegendDot(
+                      color: AppColors.cyan,
+                      label: AppStrings.appsThinLane,
+                    ),
+                    LegendDot(color: AppColors.now, label: AppStrings.now),
                   ],
                 ),
               ],
@@ -675,8 +687,8 @@ class _ActivityLogCardState extends State<ActivityLogCard> {
                         children: [
                           Text(
                             a.app,
-                            style: context.text.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
+                            style: context.text.bodyMedium?.weight(
+                              FontWeight.w600,
                             ),
                           ),
                           if (a.title != null)
@@ -772,6 +784,7 @@ class HabitsCard extends StatelessWidget {
     final i = insights;
     final (start, end) = i.averageStartEnd;
     final best = i.bestDay;
+    final streak = i.streakOver(context.watch<WorkspacePrefs>().workdays);
     final goalDays = i.daily.values.where((d) => d >= goal).length;
     final breakShare = i.total.inSeconds == 0
         ? 0
@@ -797,8 +810,7 @@ class HabitsCard extends StatelessWidget {
           InfoRow(
             icon: Icons.local_fire_department_rounded,
             label: AppStrings.currentStreak,
-            value: '${i.streak} day${i.streak == 1 ? '' : 's'}',
-            valueColor: AppColors.warning,
+            value: '$streak day${streak == 1 ? '' : 's'}',
           ),
           InfoRow(
             icon: Icons.emoji_events_rounded,
@@ -811,7 +823,6 @@ class HabitsCard extends StatelessWidget {
             icon: Icons.flag_rounded,
             label: AppStrings.daysAtGoal,
             value: '$goalDays of ${i.activeDays}',
-            valueColor: AppColors.success,
           ),
           InfoRow(
             icon: Icons.coffee_rounded,
@@ -883,7 +894,10 @@ class DailyTableCard extends StatelessWidget {
         );
       }
       if (worked >= goal * 0.5) {
-        return const StatusPill(label: AppStrings.partial, color: AppColors.warning);
+        return const StatusPill(
+          label: AppStrings.partial,
+          color: AppColors.warning,
+        );
       }
       return const StatusPill(label: AppStrings.short, color: AppColors.danger);
     }
@@ -964,8 +978,8 @@ class DailyTableCard extends StatelessWidget {
                               children: [
                                 Text(
                                   DateFormat('EEE d MMM').format(d),
-                                  style: context.text.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                  style: context.text.bodyMedium?.weight(
+                                    FontWeight.w600,
                                   ),
                                 ),
                                 Text(
@@ -998,8 +1012,8 @@ class DailyTableCard extends StatelessWidget {
                             flex: 3,
                             child: Text(
                               DateFormat('EEE, d MMM').format(d),
-                              style: context.text.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
+                              style: context.text.bodyMedium?.weight(
+                                FontWeight.w600,
                               ),
                             ),
                           ),

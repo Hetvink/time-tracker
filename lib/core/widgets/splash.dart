@@ -2,44 +2,85 @@ import 'package:flutter/material.dart';
 
 import 'ui_kit.dart';
 
-/// Full-screen loading state with the animated brand mark.
+/// The logo on the ink colour with a line of text under it. The native launch
+/// screens show the same logo in the same place, so opening the app looks like
+/// one continuous screen.
+class BrandScreen extends StatelessWidget {
+  final String title;
+  final String? detail;
+
+  /// Draws the ring in. Off right after a native launch screen, which already
+  /// shows it complete.
+  final bool animate;
+
+  const BrandScreen({
+    super.key,
+    required this.title,
+    this.detail,
+    this.animate = true,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: BrandPainter.ink,
+    child: Stack(
+      children: [
+        Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(
+              begin: animate && !reduceMotion(context) ? 0 : 1,
+              end: 1,
+            ),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeInOutCubic,
+            builder: (context, t, _) => CustomPaint(
+              size: const Size.square(120),
+              painter: BrandPainter(tile: false, reveal: t),
+            ),
+          ),
+        ),
+        // Below the logo, which stays in the exact centre.
+        Align(
+          child: Transform.translate(
+            offset: const Offset(0, 116),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: context.text.headlineMedium?.copyWith(
+                    color: BrandPainter.paper,
+                  ),
+                ),
+                if (detail != null)
+                  Text(
+                    detail!,
+                    textAlign: TextAlign.center,
+                    style: context.text.bodyLarge?.copyWith(
+                      color: BrandPainter.paper.withValues(alpha: 0.7),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Full-screen loading state.
 class AppSplash extends StatelessWidget {
   final String? message;
   const AppSplash({super.key, this.message});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: AuroraBackground(
-        intensity: 0.8,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const BrandMark(size: 96),
-              const SizedBox(height: 28),
-              Text('Time Trak', style: context.text.headlineLarge),
-              const SizedBox(height: 8),
-              Text(
-                message ?? 'Loading your workspace…',
-                style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.textMuted,
-                ),
-              ),
-              const SizedBox(height: 28),
-              SizedBox(
-                width: 160,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: const LinearProgressIndicator(minHeight: 4),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BrandScreen(
+    title: 'Time Trak',
+    detail: message ?? 'Loading your workspace…',
+    animate: false,
+  );
 }
 
 /// Full-screen notice (deactivated account, suspended company, errors…).
@@ -60,69 +101,39 @@ class NoticeScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: AuroraBackground(
-        intensity: 0.6,
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: GlassCard(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              color.withValues(alpha: 0.35),
-                              color.withValues(alpha: 0.05),
-                            ],
-                          ),
-                          border: Border.all(
-                            color: color.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Icon(icon, size: 40, color: color),
-                      ),
-                      const SizedBox(height: 22),
-                      Text(
-                        title,
-                        style: context.text.headlineMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        message,
-                        style: context.text.bodyLarge?.copyWith(
-                          color: context.colors.textMuted,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      if (actions.isNotEmpty) ...[
-                        const SizedBox(height: 26),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          alignment: WrapAlignment.center,
-                          children: actions,
-                        ),
-                      ],
-                    ],
+  Widget build(BuildContext context) => Scaffold(
+    body: PageBackground(
+      ruled: true,
+      child: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconBadge(icon: icon, color: color, size: 56),
+                  const SizedBox(height: 22),
+                  Text(title, style: context.text.displayMedium),
+                  const SizedBox(height: 10),
+                  Text(
+                    message,
+                    style: context.text.bodyLarge?.copyWith(
+                      color: context.colors.textMuted,
+                    ),
                   ),
-                ),
+                  if (actions.isNotEmpty) ...[
+                    const SizedBox(height: 26),
+                    Wrap(spacing: 10, runSpacing: 10, children: actions),
+                  ],
+                ],
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

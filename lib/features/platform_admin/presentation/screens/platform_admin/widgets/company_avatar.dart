@@ -14,10 +14,8 @@ class CompanyAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.28),
-        gradient: LinearGradient(
-          colors: [color, Color.lerp(color, AppColors.violet, 0.6)!],
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        color: color,
       ),
       child: Text(
         name.isEmpty ? '?' : name.trim()[0].toUpperCase(),

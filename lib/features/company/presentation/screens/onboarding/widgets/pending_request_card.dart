@@ -6,7 +6,6 @@ import '../../../../data/models/company.dart';
 import '../../../providers/company_provider.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 class PendingRequestCard extends StatefulWidget {
   final Company request;
   const PendingRequestCard({super.key, required this.request});
@@ -119,36 +118,32 @@ class Steps extends StatelessWidget {
     final colors = context.colors;
     return Row(
       children: [
-        for (var i = 0; i < labels.length; i++) ...[
-          Column(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: i <= current ? AppColors.brandGradient : null,
-                  color: i <= current ? null : colors.surfaceHover,
+        for (final (i, label) in labels.indexed) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 5,
+                  color: i < current
+                      ? AppColors.primary
+                      : i == current
+                      ? AppColors.warning
+                      : colors.surfaceAlt,
                 ),
-                child: Icon(
-                  i < current ? Icons.check_rounded : Icons.circle,
-                  size: i < current ? 16 : 8,
-                  color: i <= current ? Colors.white : colors.textSubtle,
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelSmall?.copyWith(
+                    color: i <= current ? colors.text : colors.textMuted,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(labels[i], style: context.text.labelSmall),
-            ],
-          ),
-          if (i < labels.length - 1)
-            Expanded(
-              child: Container(
-                height: 2,
-                margin: const EdgeInsets.only(bottom: 18, left: 6, right: 6),
-                color: i < current ? AppColors.primary : colors.surfaceHover,
-              ),
+              ],
             ),
+          ),
         ],
       ],
     );

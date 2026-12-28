@@ -1,4 +1,4 @@
-package com.example.time_trak
+package com.timetrak.tracker
 
 import io.flutter.embedding.android.FlutterActivity
 

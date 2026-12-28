@@ -9,7 +9,6 @@ import '../../../company/presentation/screens/team/team_page.dart';
 import '../platform_admin_controller.dart';
 import 'package:time_trak/core/constants/app_strings.dart';
 
-
 enum _Sort { newest, name, members, working }
 
 /// Platform owner console: overview of the whole platform, the company
@@ -406,12 +405,6 @@ class _Overview extends StatelessWidget {
     final items = <Widget>[
       if (s.companiesPending > 0)
         SurfaceCard(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.warning.withValues(alpha: 0.18),
-              AppColors.warning.withValues(alpha: 0.04),
-            ],
-          ),
           onTap: onShowRequests,
           child: Row(
             children: [
@@ -629,9 +622,7 @@ class _Overview extends StatelessWidget {
                   leading: _CompanyAvatar(name: c.company.name),
                   title: Text(
                     c.company.name,
-                    style: context.text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: context.text.bodyMedium?.weight(FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${formatRelative(c.company.createdAt)} · ${c.creatorName ?? c.creatorEmail ?? ''}',
@@ -675,10 +666,8 @@ class _CompanyAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.28),
-        gradient: LinearGradient(
-          colors: [color, Color.lerp(color, AppColors.violet, 0.6)!],
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        color: color,
       ),
       child: Text(
         name.isEmpty ? '?' : name.trim()[0].toUpperCase(),
@@ -780,8 +769,7 @@ class _RequestCard extends StatelessWidget {
         ? const SizedBox.shrink()
         : InfoRow(icon: icon, label: label, value: value);
 
-    return TiltCard(
-      maxTilt: 0.04,
+    return PressCard(
       child: SurfaceCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -854,7 +842,7 @@ class _RequestCard extends StatelessWidget {
                         icon: const Icon(Icons.close_rounded, size: 18),
                         label: const Text(AppStrings.reject),
                       ),
-                      GradientButton(
+                      PrimaryButton(
                         label: AppStrings.approve,
                         icon: Icons.check_rounded,
                         onPressed: onApprove,
@@ -1102,9 +1090,15 @@ class _CompanyRow extends StatelessWidget {
       itemBuilder: (_) => [
         const PopupMenuItem(value: 'open', child: Text(AppStrings.open)),
         if (c.status == CompanyStatus.approved)
-          const PopupMenuItem(value: 'suspend', child: Text(AppStrings.suspend)),
+          const PopupMenuItem(
+            value: 'suspend',
+            child: Text(AppStrings.suspend),
+          ),
         if (c.status == CompanyStatus.suspended)
-          const PopupMenuItem(value: 'reactivate', child: Text(AppStrings.reactivate)),
+          const PopupMenuItem(
+            value: 'reactivate',
+            child: Text(AppStrings.reactivate),
+          ),
         const PopupMenuItem(
           value: 'delete',
           child: Text('Delete', style: TextStyle(color: AppColors.danger)),
@@ -1169,8 +1163,14 @@ class _CompanyRow extends StatelessWidget {
 
     final pendingActions = c.status == CompanyStatus.pending
         ? [
-            TextButton(onPressed: onReject, child: const Text(AppStrings.reject)),
-            FilledButton(onPressed: onApprove, child: const Text(AppStrings.approve)),
+            TextButton(
+              onPressed: onReject,
+              child: const Text(AppStrings.reject),
+            ),
+            FilledButton(
+              onPressed: onApprove,
+              child: const Text(AppStrings.approve),
+            ),
           ]
         : const <Widget>[];
 
